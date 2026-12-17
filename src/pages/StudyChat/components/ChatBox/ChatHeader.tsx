@@ -15,17 +15,23 @@ import { ChatListData, ChatType } from "../../../../types/studyChat";
 import { uniqueId } from "lodash";
 import { StudyChatContext } from "../../context/StudyChat";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import useChatWebSocket from "src/hooks/useChatWebSocket";
+import toast from "react-hot-toast";
+import {
+  deleteChat,
+  deleteStudyChat,
+  fetchChats,
+  fetchStudyChats,
+} from "src/api-endpoints/studyChat";
 import { removeStorageItem } from "src/utils/generics";
 import { CHAT_CONTACT_KEY } from "src/data/constants";
-import { useStoreSelector } from "src/redux/hooks";
+import { useStoreDispatch, useStoreSelector } from "src/redux/hooks";
 
 interface ChatHeaderProps {
   data: ChatListData;
 }
 const ChatHeader: React.FC<ChatHeaderProps> = ({ data }) => {
   const { updateStudyChatValues } = React.useContext(StudyChatContext);
-  const { deleteChat, deleteStudyChat } = useChatWebSocket();
+  const dispatch = useStoreDispatch();
   const [_, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,13 +50,20 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({ data }) => {
     else navigate(-1);
   };
 
-  const handleDeleteChat = () => {
-    data.type === ChatType.Single
-      ? deleteChat(data.id)
-      : deleteStudyChat(data.id);
-
-    handleClose();
-    removeStorageItem(CHAT_CONTACT_KEY);
+  const handleDeleteChat = async () => {
+    try {
+      if (data.type === ChatType.Single) await deleteChat(data.id);
+      else await deleteStudyChat(data.id);
+      handleClose();
+      removeStorageItem(CHAT_CONTACT_KEY);
+      dispatch(fetchChats());
+      dispatch(fetchStudyChats());
+      toast.success("Chat deleted");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || "Couldn't delete this chat. Try again."
+      );
+    }
   };
 
   return (

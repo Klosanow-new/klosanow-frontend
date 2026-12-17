@@ -79,3 +79,19 @@ export const updateStudyChat = async (id: string, body: UpdateStudyChat) => {
   // console.log("data from updateStudyChat", data);
   return data;
 };
+
+// Deleting goes over HTTP: the socket server never handled the old
+// "delete-one" socket events, so the Delete button silently did nothing.
+export const deleteChat = async (id: string) => {
+  const { data } = await Axios.delete(`${chatApiRoute}/${id}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  return data;
+};
+
+export const deleteStudyChat = async (id: string) => {
+  const { data } = await Axios.delete(`${studyChatApiRoute}/${id}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  return data;
+};

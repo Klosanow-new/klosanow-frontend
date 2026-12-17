@@ -30,8 +30,9 @@ export default function SignUp() {
 
   const { mutate, isLoading } = useMutation(signUpApi, {
     onSuccess: (data) => {
-      toast.success(data?.message);
-      navigate("/please-verify");
+      const emailSent =
+        (data as { data?: { emailSent?: boolean } })?.data?.emailSent !== false;
+      navigate("/please-verify", { state: { emailSent, fromSignUp: true } });
     },
     onError: (error: AxiosError<{ message: string }>) => {
       toast.error(error?.response?.data?.message || error?.message);

@@ -4,6 +4,39 @@ import * as webSocketUrls from "src/data/apiUrl";
 import { getToken } from "src/utils/constant";
 import { NewMessagePayload } from "src/types";
 
+// One socket per signed-in user, shared by every component that uses this
+// hook. Before, each caller opened its own connection (5–6 per user).
+let shared: { socket: Socket; token: string; users: number } | null = null;
+
+const acquireSocket = (url: string, token: string): Socket => {
+  if (shared && shared.token !== token) {
+    shared.socket.disconnect();
+    shared = null;
+  }
+  if (!shared) {
+    const socket = io(url, {
+      query: { token },
+      withCredentials: true,
+      // The API runs as several processes behind one address. Long-polling
+      // spreads its requests across them and loses the session, so connect
+      // with a WebSocket straight away: one connection, one process.
+      transports: ["websocket"],
+    });
+    shared = { socket, token, users: 0 };
+  }
+  shared.users += 1;
+  return shared.socket;
+};
+
+const releaseSocket = (socket: Socket) => {
+  if (!shared || shared.socket !== socket) return;
+  shared.users -= 1;
+  if (shared.users <= 0) {
+    shared.socket.disconnect();
+    shared = null;
+  }
+};
+
 const useChatWebSocket = () => {
   // Set VITE_SOCKET_URL to point chat at a different API host.
   const url = import.meta.env.VITE_SOCKET_URL || "wss://api.klosanow.com";
@@ -16,39 +49,38 @@ const useChatWebSocket = () => {
   React.useEffect(() => {
     if (!token) return;
 
-    const socket = io(url, {
-      query: { token },
-      withCredentials: true,
-    });
-
+    const socket = acquireSocket(url, token);
     socketRef.current = socket;
+    setConnected(socket.connected);
 
-    // connection events
-    socket.on("connect", () => {
-      console.log("Connected successfully");
-      setConnected(true);
-    });
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
 
-    socket.on("disconnect", (reason) => {
-      console.log("Disconnected:", reason);
-      setConnected(false);
-    });
-
-    // packet events
-    const engine = socket.io.engine;
-    const handleEvent = (event: string) => {
+    // packet events (the engine is replaced on reconnect, so follow it)
+    const handleEvent = (packet: { type: string }) => {
+      const event = packet.type;
       if (event.includes("message")) setEvent("message");
       else if (event.includes("ping")) setEvent("ping");
       else setEvent(null);
     };
-    engine.on("packet", (packet) => handleEvent(packet.type));
+    let engine = socket.io.engine;
+    engine?.on("packet", handleEvent);
+    const onOpen = () => {
+      engine?.off("packet", handleEvent);
+      engine = socket.io.engine;
+      engine?.on("packet", handleEvent);
+    };
+    socket.io.on("open", onOpen);
 
-    // cleanup on unmount
     return () => {
-      socket.off("connect");
-      socket.off("disconnect");
-      engine.off("packet");
-      socket.disconnect();
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+      socket.io.off("open", onOpen);
+      engine?.off("packet", handleEvent);
+      socketRef.current = null;
+      releaseSocket(socket);
     };
   }, [url, token]);
 
@@ -61,10 +93,11 @@ const useChatWebSocket = () => {
   };
 
   const disconnectWebSocket = () => {
-    if (socketRef.current) {
-      socketRef.current.disconnect();
-      setConnected(false);
+    if (shared) {
+      shared.socket.disconnect();
+      shared = null;
     }
+    setConnected(false);
   };
 
   return {

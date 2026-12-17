@@ -29,8 +29,23 @@ export default function SignIn() {
       }
       toast.success(data?.message);
     },
-    onError: (error: AxiosError<{ message: string }>) => {
-      toast.error(error?.response?.data?.message || error?.message);
+    onError: (
+      error: AxiosError<{
+        message: string;
+        code?: string;
+        emailSent?: boolean;
+        email?: string;
+      }>
+    ) => {
+      const body = error?.response?.data;
+      if (body?.code === "EMAIL_NOT_VERIFIED") {
+        if (body.email) localStorage.setItem("email", body.email);
+        navigate("/please-verify", {
+          state: { emailSent: body.emailSent !== false },
+        });
+        return;
+      }
+      toast.error(body?.message || error?.message);
     },
   });
 
