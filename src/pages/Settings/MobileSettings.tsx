@@ -104,7 +104,7 @@ const MobileSettings = () => {
             <SettingsItem
               imageSrc={group}
               text="Terms and Condition"
-              link="https://klosanow.com/terms"
+              link="https://www.klosanow.com/terms"
             />
           </Box>
 

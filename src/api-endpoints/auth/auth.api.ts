@@ -1,3 +1,4 @@
+import { getToken } from "src/utils/constant";
 import { AxiosInstance as Axios } from "../../utils/axios";
 import {
   SignUpValues,
@@ -49,5 +50,17 @@ export const verifyOtpApi = async ({
 }): Promise<VerifyOtpResponse> => {
   const { data } = await Axios.post(`/auth/verify-email/${token}`);
 
+  return data;
+};
+
+export const changePasswordApi = async (payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<AuthResponseInterface> => {
+
+  const { data } = await Axios.post("/auth/change-password", payload, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
   return data;
 };

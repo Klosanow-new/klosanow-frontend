@@ -13,6 +13,9 @@ import { useState } from "react";
 import SubscriptionPlans from "./components/SubscriptionPlans";
 import NotificationSettings from "../NotificationSettings/NotificationSettings";
 import AccountInfo from "../AccountInfo/AccountInfo";
+import ChangePassword from "./components/ChangePassword";
+import LegalLinks from "./components/LegalLinks";
+import { HelpOptions } from "../Help/Help";
 
 const DesktopSettings = () => {
   // const { isOpen, onOpen, onClose } = useDisclosure();
@@ -132,9 +135,23 @@ const DesktopSettings = () => {
             <TabPanel>
               <SubscriptionPlans openModal={openModal} />
             </TabPanel>
-            <TabPanel>4</TabPanel>
-            <TabPanel>5</TabPanel>
-            <TabPanel>6</TabPanel>
+            <TabPanel>
+              <ChangePassword />
+            </TabPanel>
+            <TabPanel>
+              <Box maxW="820px">
+                <Text fontSize="xl" fontWeight={700} color="ink.900" mb="1">
+                  Help &amp; support
+                </Text>
+                <Text fontSize="sm" color="ink.500" mb="6">
+                  How can we help you today?
+                </Text>
+                <HelpOptions />
+              </Box>
+            </TabPanel>
+            <TabPanel>
+              <LegalLinks />
+            </TabPanel>
           </TabPanels>
         </Tabs>
       </Box>
