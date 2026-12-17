@@ -1,4 +1,4 @@
-import { Box, Circle, Flex, Heading, Icon, List, Text } from "@chakra-ui/react";
+import { Box, Button, Circle, Flex, Heading, Icon, List, Text } from "@chakra-ui/react";
 import { HiOutlineBellSlash } from "react-icons/hi2";
 import "../../styles/Notifications.scss";
 import NotificationItem from "../../components/NotificationItem/NotificationItem";
@@ -8,8 +8,8 @@ import useLiveNotifications from "src/hooks/useLiveNotifications";
 export const sampleNotifications: any[] = [];
 
 export default function Notifications() {
-  const { notifications } = useLiveNotifications();
-  const unread = notifications.filter((n) => !n.isRead).length;
+  const { notifications, unreadCount: unread, markAllRead } =
+    useLiveNotifications();
 
   return (
     <Box
@@ -30,9 +30,15 @@ export default function Notifications() {
           Notifications
         </Heading>
         {unread > 0 && (
-          <Text fontSize="sm" fontWeight={600} color="brand.600">
-            {unread} unread
-          </Text>
+          <Button
+            size="sm"
+            variant="ghost"
+            color="brand.600"
+            fontWeight={600}
+            onClick={markAllRead}
+          >
+            Mark all {unread} as read
+          </Button>
         )}
       </Flex>
 
@@ -60,7 +66,7 @@ export default function Notifications() {
           <List px={{ base: 2, md: 4 }} py="2">
             {notifications.map((notificationItem, index) => (
               <NotificationItem
-                key={(notificationItem as { _id?: string })._id || index}
+                key={notificationItem.id || index}
                 notificationItem={notificationItem}
               />
             ))}

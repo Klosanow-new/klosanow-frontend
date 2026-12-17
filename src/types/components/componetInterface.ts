@@ -80,11 +80,17 @@ export interface SaveButtonInterface {
 }
 
 export interface NotificationItemProps {
+  id?: string;
   name?: string;
   action: string;
+  /** Message text or lesson title, one line. */
+  preview?: string;
   time: string;
   backgroundImageUrl: string;
   isRead: boolean;
+  /** Where the notification leads, e.g. the conversation. */
+  link?: string;
+  onOpen?: () => void;
 }
 
 export interface toastProps {

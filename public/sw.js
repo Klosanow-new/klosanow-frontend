@@ -27,6 +27,11 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  // The server nests the link and grouping tag under `data`.
+  const extra = data.data || {};
+  if (!data.url && extra.url) data.url = extra.url;
+  if (!data.tag && extra.tag) data.tag = extra.tag;
+
   const title = data.title || "Klosanow";
 
   const tag = tagFor(data);

@@ -87,6 +87,12 @@ const ChatBox: React.FC<ChatBoxProps> = ({ chat }) => {
     }
   }, [chatKey, loadingMessage]);
 
+  // Load a conversation the moment it's opened, not on the socket's next packet.
+  React.useEffect(() => {
+    handleFetchChat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatKey]);
+
   React.useEffect(() => {
     if (eventType === "ping" || eventType === "message" || isSent)
       handleFetchChat();

@@ -7,8 +7,8 @@ import MobileNoticeModal from "src/pages/Dashboard/components/MobileNotice";
 
 const DashboardLayout = () => {
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const { notifications } = useLiveNotifications();
-  const unread = notifications.filter((n) => !n.isRead).length;
+  const { notifications, unreadCount: unread, markAllRead } =
+    useLiveNotifications();
 
   // ProtectedRoute already redirects signed-out visitors. The previous
   // `if (!token) window.location.reload()` here could loop forever when the
@@ -23,6 +23,8 @@ const DashboardLayout = () => {
           isOpen={isOpen}
           onClose={onClose}
           notifications={notifications}
+          unreadCount={unread}
+          onMarkAllRead={markAllRead}
         />
         <MobileNoticeModal />
         <Box

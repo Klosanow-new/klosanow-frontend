@@ -47,9 +47,22 @@ import {
 } from "./utils/generics";
 import { InviteLink } from "./pages/StudyChat/flyouts";
 import { CHAT_CONTACT_KEY } from "./data/constants";
-import { useToast, Box } from "@chakra-ui/react";
+import { useToast, Box, Avatar, Text } from "@chakra-ui/react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  getNotifications,
+  markNotificationsRead,
+  NotificationsResponse,
+} from "./api-endpoints/notifications/inbox";
+import { NOTIFICATIONS_QUERY_KEY } from "./hooks/useLiveNotifications";
+import {
+  notificationAction,
+  notificationLink,
+  senderName,
+} from "./utils/notificationText";
+import { getOpenChatId } from "./utils/openChat";
 import { getSingleUser } from "./api-endpoints/user/user.api";
-import { updateUserData, addNotification } from "./redux/reducers/userReducer";
+import { updateUserData } from "./redux/reducers/userReducer";
 import { markChatUnread } from "./utils/unreadChats";
 import { parseReplyMessage } from "./pages/StudyChat/reply";
 
@@ -61,6 +74,7 @@ function App() {
   const { onNewMessage, isConnected } = useChatWebSocket();
   const storageContact = getStorageItem(CHAT_CONTACT_KEY);
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const playChime = useCallback(() => {
     try {
@@ -109,8 +123,10 @@ function App() {
     }
   }, [user.isAuth, user.token, fetchUser]);
 
+  // A page-drawn system notification, used when this tab is open but hidden
+  // (the server skips the push then, because the user still counts as online).
   const showBackgroundNotification = useCallback(
-    async (payload: any, name: string) => {
+    async (title: string, body: string, chatId: string, url: string) => {
       if (!("serviceWorker" in navigator)) return false;
       if (
         typeof Notification === "undefined" ||
@@ -123,21 +139,16 @@ function App() {
         const registration = await navigator.serviceWorker.getRegistration();
         if (!registration) return false;
 
-        const tag =
-          payload?.chatId || payload?.studyChatId || payload?._id || undefined;
-
-        const options: any = {
-          body: parseReplyMessage(
-            payload?.text || payload?.message || "You received a new message.",
-          ).text,
+        // Same tag as the server push for this chat, so they never stack.
+        const tag = `chat-${chatId}`;
+        await registration.showNotification(title, {
+          body,
           icon: "/icon-192.png",
           badge: "/icon-192.png",
           tag,
-          renotify: !!tag,
-          data: { url: "/study-chat" },
-        };
-
-        await registration.showNotification(name || "New message", options);
+          renotify: true,
+          data: { url },
+        } as NotificationOptions);
         return true;
       } catch (err) {
         console.error("Background notification failed:", err);
@@ -150,16 +161,74 @@ function App() {
   useEffect(() => {
     if (!isConnected) return;
 
-    return onNewMessage((payload) => {
-      const sender = payload?.sender;
-      const name = [sender?.firstName, sender?.lastName]
-        .filter(Boolean)
-        .join(" ");
+    return onNewMessage((payload: any) => {
+      // The event carries the conversation's message list; the newest is last.
+      const list = Array.isArray(payload?.data) ? payload.data : [payload];
+      const latest = list[list.length - 1];
+      if (!latest) return;
+
+      const senderId = String(latest.sender?._id ?? latest.sender ?? "");
+      if (senderId && senderId === user.data?._id) return;
+
+      const chatId = String(latest.chatId ?? latest.studyChatId ?? "");
+      if (!chatId) return;
+
+      markChatUnread(chatId);
+      dispatch(fetchChats());
+      dispatch(fetchStudyChats());
 
       const alertUser = async () => {
+        // Already reading this conversation: nothing to announce.
+        if (chatId === getOpenChatId() && !document.hidden) {
+          markNotificationsRead({ chatId })
+            .catch(() => undefined)
+            .finally(() =>
+              queryClient.invalidateQueries(NOTIFICATIONS_QUERY_KEY),
+            );
+          return;
+        }
+
+        let fresh: NotificationsResponse | undefined;
+        try {
+          fresh = await queryClient.fetchQuery({
+            queryKey: NOTIFICATIONS_QUERY_KEY,
+            queryFn: getNotifications,
+          });
+        } catch {
+          fresh = undefined;
+        }
+
+        const n = fresh?.items.find((item) => item.chatId === chatId);
+        const fallbackName = [latest.sender?.firstName, latest.sender?.lastName]
+          .filter(Boolean)
+          .join(" ");
+        const name = n ? senderName(n) : fallbackName || "Someone";
+        const action = n ? notificationAction(n) : "sent you a message";
+        const preview =
+          n?.preview ?? parseReplyMessage(String(latest.text ?? "")).text;
+        const url = n ? notificationLink(n) : `/study-chat?chat=${chatId}`;
+        const isGroup = n?.chatType === "studychat";
+
+        const open = () => {
+          markNotificationsRead({ chatId })
+            .catch(() => undefined)
+            .finally(() =>
+              queryClient.invalidateQueries(NOTIFICATIONS_QUERY_KEY),
+            );
+          navigate(url);
+          toast.closeAll();
+        };
+
         if (
           document.hidden &&
-          (await showBackgroundNotification(payload, name))
+          (await showBackgroundNotification(
+            isGroup && n?.chatTitle ? n.chatTitle : name,
+            `${isGroup ? `${name} ` : ""}${
+              isGroup ? action : action.charAt(0).toUpperCase() + action.slice(1)
+            }${preview ? `: ${preview}` : ""}`,
+            chatId,
+            url,
+          ))
         ) {
           return;
         }
@@ -167,56 +236,63 @@ function App() {
         playChime();
 
         toast({
-          title: name || "New message",
-          description: (
+          position: "top-right",
+          duration: 6000,
+          isClosable: true,
+          render: ({ onClose }) => (
             <Box
-              as="div"
-              cursor="pointer"
+              as="button"
+              type="button"
               onClick={() => {
-                navigate("/study-chat");
-                toast.closeAll();
+                onClose();
+                open();
               }}
-              _hover={{ textDecoration: "underline" }}
-              py="1"
+              textAlign="left"
+              w="340px"
+              maxW="calc(100vw - 32px)"
+              bg="white"
+              borderRadius="xl"
+              boxShadow="lg"
+              border="1px solid"
+              borderColor="ink.100"
+              p="3"
+              display="flex"
+              gap="3"
+              alignItems="center"
+              _hover={{ bg: "ink.50" }}
             >
-              {parseReplyMessage(
-                payload?.text || payload?.message || "Click to open chat",
-              ).text}
+              <Avatar
+                size="sm"
+                name={name}
+                src={n?.sender?.photoURL}
+                bg="brand.500"
+                color="white"
+              />
+              <Box minW="0" flex="1">
+                <Text fontSize="sm" color="ink.900" noOfLines={2}>
+                  <Text as="span" fontWeight={700}>
+                    {name}
+                  </Text>{" "}
+                  {action}
+                </Text>
+                {preview ? (
+                  <Text fontSize="sm" color="ink.500" noOfLines={1}>
+                    {preview}
+                  </Text>
+                ) : null}
+              </Box>
             </Box>
           ),
-          status: "info",
-          position: "top-right",
-          duration: 5000,
-          isClosable: true,
         });
       };
 
       alertUser();
-
-      const notifObj = {
-        _id: payload._id || new Date().getTime().toString(),
-        sender: payload.sender,
-        message: parseReplyMessage(
-          payload.text || payload.message || "sent you a message",
-        ).text,
-        action: "sent you a message",
-        createdAt: payload.createdAt || new Date().toISOString(),
-        isRead: false,
-      };
-      dispatch(addNotification(notifObj));
-
-      markChatUnread(
-        payload.studyChatId || payload.chatId || payload.sender?._id,
-      );
-
-      dispatch(fetchChats());
-      dispatch(fetchStudyChats());
-      fetchUser();
     });
   }, [
     isConnected,
     dispatch,
-    fetchUser,
+    user.data?._id,
+    queryClient,
     toast,
     playChime,
     navigate,

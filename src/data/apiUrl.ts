@@ -47,3 +47,6 @@ export const newMessageWebSocketUrls = [
 // Web push
 export const vapidPublicKeyRoute = "push/vapid-public-key";
 export const pushSubscribeRoute = "push/subscribe";
+
+// In-app notifications
+export const notificationsApiRoute = "notifications";

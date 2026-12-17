@@ -22,12 +22,14 @@ import { useSearchParams } from "react-router-dom";
 import { RemoveMemberModal } from "../../modals";
 import LeaveChatGroupModal from "../../modals/LeaveChatGroupModal";
 import { isChatUnread, useUnreadChats } from "src/utils/unreadChats";
+import useLiveNotifications from "src/hooks/useLiveNotifications";
+import { setOpenChatId } from "src/utils/openChat";
 
 const StudyChat: React.FC = () => {
   const dispatch = useStoreDispatch();
   const { studyChats, chats } = useStoreSelector((state) => state["studyChat"]);
   const user = useStoreSelector((state) => state.user);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const slug = searchParams.get("slug");
 
   const { eventType } = useChatWebSocket();
@@ -81,6 +83,26 @@ const StudyChat: React.FC = () => {
     return matchedChat || state.activeChat;
   }, [slug, state.activeChat, matchedChat]);
 
+  // `?chat=<id>` (from a notification) opens that conversation: once the list
+  // knows it, swap to its slug, keeping history clean with `replace`.
+  const chatParam = searchParams.get("chat");
+  React.useEffect(() => {
+    if (!chatParam) return;
+    const target = allChats.find((item) => item.id === chatParam);
+    if (target?.slug)
+      setSearchParams({ slug: target.slug }, { replace: true });
+  }, [chatParam, allChats, setSearchParams]);
+
+  // Tell the app which conversation is on screen, and clear its notifications.
+  const { markChatRead: clearChatNotifications } = useLiveNotifications();
+  React.useEffect(() => {
+    const id = chat?.id ? String(chat.id) : null;
+    setOpenChatId(id);
+    if (id) clearChatNotifications(id);
+    return () => setOpenChatId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.id]);
+
   // Leaving the chat also tears down the panels that hang off it.
   React.useEffect(() => {
     if (!slug && (state.activeChat || state.isChatDetailFlyout))
@@ -95,6 +117,12 @@ const StudyChat: React.FC = () => {
       handleStateUpdate({ isNewChat: false });
     }
   }, [dispatch]);
+
+  // Load the list as soon as the page opens. The socket is shared and usually
+  // already connected, so waiting for its next packet could take ~25 seconds.
+  React.useEffect(() => {
+    handleFetchChats();
+  }, [handleFetchChats]);
 
   React.useEffect(() => {
     if (eventType === "ping" || eventType === "message" || state.isNewChat)
