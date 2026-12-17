@@ -1,4 +1,5 @@
 import { mediaRoute } from "src/data/apiUrl";
+import PlainAxios from "axios";
 import { AxiosInstance as Axios } from "./axios";
 import { getToken } from "./constant";
 
@@ -176,74 +177,148 @@ export const validateFile = (file: File) => {
   };
 };
 
+const MAX_RETRIES = 5;
+
+/** Network drops, timeouts and 5xx are worth retrying; 4xx are not. */
+const isTransient = (error: any) =>
+  !error?.response ||
+  error.code === "ERR_NETWORK" ||
+  error.message === "Network Error" ||
+  error.code === "ECONNABORTED" ||
+  error.response.status >= 500;
+
+const withRetries = async <T,>(
+  run: () => Promise<T>,
+  onRetry?: (attempt: number) => void,
+): Promise<T> => {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await run();
+    } catch (error: any) {
+      attempt++;
+      if (!isTransient(error) || attempt >= MAX_RETRIES) throw error;
+      const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+      console.warn(
+        `Upload attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms...`,
+        error?.message,
+      );
+      onRetry?.(attempt);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+};
+
+interface UploadLink {
+  uploadUrl: string;
+  headers: Record<string, string>;
+  key: string;
+  url: string;
+}
+
+/**
+ * Direct upload: the API hands out a signed link, the browser sends the file
+ * straight to storage (DigitalOcean Spaces), and the API then confirms it.
+ * The file never passes through the API server, so large recordings don't
+ * hit its memory or request time limits.
+ *
+ * Returns null when the API doesn't offer direct uploads yet (an older
+ * deployment), so the caller can fall back to posting the file to the API.
+ */
+const uploadDirect = async (
+  mediaFile: File,
+  onProgress?: (percent: number, retryMessage?: string) => void,
+): Promise<UploadFileRequest | null> => {
+  const reportRetry = (attempt: number) =>
+    onProgress?.(0, `Network issue. Reconnecting... (Attempt ${attempt}/${MAX_RETRIES})`);
+
+  let link: UploadLink;
+  try {
+    const res = await withRetries(
+      () =>
+        Axios.post(`${mediaRoute}/upload-url`, {
+          fileName: mediaFile.name,
+          contentType: mediaFile.type,
+          size: mediaFile.size,
+        }),
+      reportRetry,
+    );
+    link = res.data?.data;
+    if (!link?.uploadUrl) throw new Error("No upload link returned");
+  } catch (error: any) {
+    if (error?.response?.status === 404) return null;
+    throw error;
+  }
+
+  // Plain axios, not the API instance: the signed link must not carry the
+  // app's Authorization header, or storage rejects the signature.
+  await withRetries(
+    () =>
+      PlainAxios.put(link.uploadUrl, mediaFile, {
+        headers: link.headers,
+        onUploadProgress: (event) => {
+          if (event.total && onProgress) {
+            // Hold the last 1% until the API has confirmed the file.
+            onProgress(Math.min(99, Math.round((event.loaded * 100) / event.total)));
+          }
+        },
+      }),
+    reportRetry,
+  );
+
+  const done = await withRetries(
+    () => Axios.post(`${mediaRoute}/complete`, { key: link.key }),
+    reportRetry,
+  );
+  onProgress?.(100);
+  return done.data as UploadFileRequest;
+};
+
+/** The original upload: the whole file posted to the API. */
+const uploadThroughApi = async (
+  mediaFile: File,
+  onProgress?: (percent: number, retryMessage?: string) => void,
+): Promise<UploadFileRequest> => {
+  const formData = new FormData();
+  formData.append("mediaFile", mediaFile);
+
+  const res = await withRetries(
+    () =>
+      Axios.post(`${mediaRoute}`, formData, {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "multipart/form-data",
+        },
+        onUploadProgress: (event) => {
+          if (event.total && onProgress) {
+            onProgress(Math.round((event.loaded * 100) / event.total));
+          }
+        },
+      }),
+    (attempt) =>
+      onProgress?.(0, `Network issue. Reconnecting... (Attempt ${attempt}/${MAX_RETRIES})`),
+  );
+  if (!res || !res.data) throw new Error("Empty response from server");
+  return res.data;
+};
+
 export const uploadFile: UploadFileAction = async (
   mediaFile: File,
-  onProgress?: (percent: number, retryMessage?: string) => void, // optional callback
+  onProgress?: (percent: number, retryMessage?: string) => void,
 ) => {
   const validator = validateFile(mediaFile);
-  const token = getToken();
-
   if (validator.status !== FileUploadResponseStatus.Success) {
     return { ...validator, data: null };
   }
 
-  const formData = new FormData();
-  formData.append("mediaFile", mediaFile);
-
-  const maxRetries = 5;
-  let attempt = 0;
-
-  while (attempt < maxRetries) {
-    try {
-      const res = await Axios.post(`${mediaRoute}`, formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
-        onUploadProgress: (progressEvent) => {
-          if (progressEvent.total && onProgress) {
-            const percent = Math.round(
-              (progressEvent.loaded * 100) / progressEvent.total,
-            );
-            onProgress(percent, undefined);
-          }
-        },
-      });
-
-      if (!res || !res.data) throw new Error("Empty response from server");
-      return res.data;
-    } catch (error: any) {
-      attempt++;
-
-      // Check if it is a transient error: no response (network down/DNS fail) or 5xx server status
-      const isNetworkError =
-        !error.response ||
-        error.code === "ERR_NETWORK" ||
-        error.message === "Network Error" ||
-        error.code === "ECONNABORTED" ||
-        error.response.status >= 500;
-
-      if (isNetworkError && attempt < maxRetries) {
-        // Calculate delay with exponential backoff and jitter
-        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
-        console.warn(`Upload attempt ${attempt} failed. Retrying in ${Math.round(delay)}ms... Error:`, error.message);
-
-        if (onProgress) {
-          onProgress(0, `Network issue. Reconnecting... (Attempt ${attempt}/${maxRetries})`);
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      } else {
-        throw error;
-      }
-    }
-  }
-  throw new Error("Upload failed after maximum retries");
+  const direct = await uploadDirect(mediaFile, onProgress);
+  return direct ?? uploadThroughApi(mediaFile, onProgress);
 };
 
 export const deletedFile = async (fileUrl: string) => {
   const token = getToken();
-  const result = await Axios.delete(`${mediaRoute}/?fileURL=${fileUrl}`, {
+  const result = await Axios.delete(`${mediaRoute}/`, {
+    params: { fileURL: fileUrl },
     headers: {
       Authorization: `Bearer ${token}`,
     },

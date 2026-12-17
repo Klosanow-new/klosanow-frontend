@@ -5,7 +5,8 @@ import { getToken } from "src/utils/constant";
 import { NewMessagePayload } from "src/types";
 
 const useChatWebSocket = () => {
-  const url = "wss://api.klosanow.com";
+  // Set VITE_SOCKET_URL to point chat at a different API host.
+  const url = import.meta.env.VITE_SOCKET_URL || "wss://api.klosanow.com";
   const [isConnected, setConnected] = React.useState(false);
   const [eventType, setEvent] = React.useState<"message" | "ping" | null>(null);
 
