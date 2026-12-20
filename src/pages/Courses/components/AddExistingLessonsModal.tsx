@@ -18,7 +18,9 @@ import {
 } from "@chakra-ui/react";
 import toast from "react-hot-toast";
 import { getLessons } from "src/api-endpoints/lessons";
+import { Link } from "react-router-dom";
 import { apiError, moveLessonToCourse } from "src/api-endpoints/courses";
+import { createLessonPagePath } from "src/data/pageUrl";
 
 interface OwnLesson {
   _id: string;
@@ -83,10 +85,24 @@ const AddExistingLessonsModal = ({ courseId, isOpen, onClose }: { courseId: stri
             <Flex justify="center" py="10">
               <Spinner color="brand.500" />
             </Flex>
-          ) : !available.length ? (
+          ) : lessons.isError ? (
             <Text color="ink.500" textAlign="center" py="10" fontSize="sm">
-              All your lessons are already in courses.
+              {apiError(lessons.error, "Couldn't load your lessons. Please try again.")}
             </Text>
+          ) : !available.length ? (
+            <Flex direction="column" align="center" textAlign="center" gap="3" py="8">
+              <Text fontWeight={600} color="ink.900">
+                {lessons.data?.length ? "All your lessons are already in courses" : "You haven't made any lessons yet"}
+              </Text>
+              <Text color="ink.500" fontSize="sm" maxW="340px">
+                {lessons.data?.length
+                  ? "Move a lesson from its current course, or record a new one for this course."
+                  : "Record or upload a lesson for this course and it will appear here."}
+              </Text>
+              <Button as={Link} to={`${createLessonPagePath}?course=${courseId}`} colorScheme="brand" size="sm" onClick={close}>
+                New lesson for this course
+              </Button>
+            </Flex>
           ) : (
             <Box>
               {available.map((l) => {
