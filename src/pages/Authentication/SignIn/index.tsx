@@ -82,7 +82,7 @@ export default function SignIn() {
     <AuthLayout
       eyebrow="Welcome back"
       title="Sign in to Klosanow"
-      subtitle="Pick up your lessons and study chats right where you left them."
+      subtitle="Pick up your courses and lessons right where you left them."
       footer={
         <>
           Don&apos;t have an account?{" "}

@@ -4,7 +4,9 @@ import { CreateLessonFormContext } from "../../context/CreateLessonFormContext";
 import { DeleteIcon, SaveIcon } from "../../assets/svgs";
 import { CreateLessonFormValues, LessonTemplateType } from "src/types";
 import { useNavigate } from "react-router-dom";
-import { allLessonsPagePath } from "src/data/pageUrl";
+import { allLessonsPagePath, coursePageUrl } from "src/data/pageUrl";
+import { setLessonCourse } from "src/utils/lessonCourse";
+import { useQueryClient } from "@tanstack/react-query";
 import { postLessons } from "src/api-endpoints/lessons";
 import { postUser } from "src/api-endpoints/user/user.api";
 import { deletedFile, FileUploadResponseStatus } from "src/utils/file-upload";
@@ -16,6 +18,7 @@ import { encodeContent } from "../../slides/slideCodec";
 
 const PreviewVideo = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const toast = useToast();
 
   const initialState = {
@@ -62,6 +65,7 @@ const PreviewVideo = () => {
         videoSize,
         videoUrl,
         content: encodedContent,
+        course: form_info.course || null,
       };
 
       if (canUpdate) {
@@ -114,7 +118,11 @@ const PreviewVideo = () => {
       clearFileUrl("video_url");
       clearFileUrl("thumbnail_url");
       handleStateUpdate(initialState);
-      navigate(allLessonsPagePath);
+      setLessonCourse(null);
+      await queryClient.invalidateQueries(["courses"]);
+      navigate(
+        form_info.course ? coursePageUrl(form_info.course) : allLessonsPagePath
+      );
     } catch (error: any) {
       console.error("Full error:", error);
       handleStateUpdate({ loading: false, message: "" });

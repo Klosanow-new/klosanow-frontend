@@ -1,5 +1,6 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { setLessonCourse } from "src/utils/lessonCourse";
 import { Box, Text, useToast } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createLessonFormPagePath, draftsPagePath } from "src/data/pageUrl";
@@ -12,7 +13,14 @@ import OverlayLoader from "src/components/OverlayLoader";
 
 const CreateLesson: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const dispatch = useStoreDispatch();
+
+  // Started from a course page: remember which course; otherwise start clean.
+  const courseParam = searchParams.get("course");
+  React.useEffect(() => {
+    setLessonCourse(courseParam);
+  }, [courseParam]);
   const drafts = useStoreSelector((state) => state.lessons["drafts"]);
   const [loading, setLoading] = React.useState(false);
   const toast = useToast();

@@ -8,6 +8,7 @@ const WHAT: Record<NotificationKind, string> = {
   voice: "a voice note",
   document: "a document",
   attachment: "an attachment",
+  course_lesson: "a new lesson",
 };
 
 export const senderName = (n: Pick<ServerNotification, "sender">): string => {
@@ -20,6 +21,8 @@ export const senderName = (n: Pick<ServerNotification, "sender">): string => {
 export const notificationAction = (
   n: Pick<ServerNotification, "kind" | "count" | "chatType" | "chatTitle">,
 ): string => {
+  if (n.chatType === "course")
+    return `posted a new lesson${n.chatTitle ? ` in ${n.chatTitle}` : ""}`;
   const group = n.chatType === "studychat";
   const what =
     n.count > 1 ? `${n.count} messages` : WHAT[n.kind] ?? WHAT.message;
@@ -29,5 +32,6 @@ export const notificationAction = (
 };
 
 /** Where clicking the notification goes: straight into that conversation. */
-export const notificationLink = (n: Pick<ServerNotification, "chatId">) =>
-  `/study-chat?chat=${n.chatId}`;
+export const notificationLink = (
+  n: Pick<ServerNotification, "chatId"> & Partial<Pick<ServerNotification, "chatType">>,
+) => (n.chatType === "course" ? `/watch/${n.chatId}` : `/study-chat?chat=${n.chatId}`);

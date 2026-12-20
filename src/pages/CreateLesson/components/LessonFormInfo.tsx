@@ -12,8 +12,14 @@ import {
   FormControl,
   FormLabel,
   FormErrorMessage,
+  FormHelperText,
+  Select,
   useToast,
 } from "@chakra-ui/react";
+import { Link as RouterLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { COURSES_KEY, getMyCourses } from "src/api-endpoints/courses";
+import { newCoursePagePath } from "src/data/pageUrl";
 import { Formik } from "formik";
 
 import { colors } from "src/data/colors";
@@ -63,6 +69,7 @@ const LessonFormInfo: React.FC = () => {
   };
 
   const [state, setState] = useState(initialState);
+  const courses = useQuery({ queryKey: COURSES_KEY, queryFn: getMyCourses });
 
   const handleStateUpdate = (newState: Partial<LessonFormInfoState>) =>
     setState((state) => ({ ...state, ...newState }));
@@ -181,7 +188,7 @@ const LessonFormInfo: React.FC = () => {
       </Text>
 
       <Text fontSize="20px" mb="8px" color="#6D6F71">
-        Course thumbnail
+        Lesson thumbnail
       </Text>
 
       <Formik
@@ -282,8 +289,49 @@ const LessonFormInfo: React.FC = () => {
             </Flex>
 
             <Stack spacing={4}>
+              <FormControl>
+                <FormLabel {...labelStyles}>Course</FormLabel>
+                <Select
+                  name="course"
+                  value={values.course}
+                  onChange={handleChange}
+                  fontSize="16px"
+                  focusBorderColor={colors.primary[5]}
+                  isDisabled={courses.isLoading}
+                >
+                  <option value="">No course (keep in My lessons)</option>
+                  {(courses.data ?? []).map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.code ? `${c.code} · ${c.title}` : c.title}
+                    </option>
+                  ))}
+                </Select>
+                <FormHelperText fontSize="14px">
+                  {values.course
+                    ? "Students in this course will see the lesson as soon as you publish it."
+                    : courses.data?.length
+                    ? "Pick a course so its students can see this lesson."
+                    : null}
+                  {!courses.isLoading && !courses.data?.length && (
+                    <>
+                      You don't have any courses yet.{" "}
+                      <Text
+                        as={RouterLink}
+                        to={newCoursePagePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        color={colors.primary[50]}
+                        fontWeight={600}
+                      >
+                        Create a course (opens in a new tab)
+                      </Text>
+                    </>
+                  )}
+                </FormHelperText>
+              </FormControl>
+
               <FormControl isInvalid={touched.title && !!errors.title}>
-                <FormLabel {...labelStyles}>Course title</FormLabel>
+                <FormLabel {...labelStyles}>Lesson title</FormLabel>
                 <Input
                   id="title"
                   placeholder="Lesson Title"

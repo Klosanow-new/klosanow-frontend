@@ -93,5 +93,35 @@ export const setPostAuthRedirect = (path: string) =>
 export const takePostAuthRedirect = () => {
   const path = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
   sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
-  return path;
+  return path || takePendingJoin();
+};
+
+/**
+ * A course join link opened while signed out. Kept in localStorage (with an
+ * expiry) as well, because new students sign up, then open the verification
+ * email in a new tab, where sessionStorage starts empty.
+ */
+const PENDING_JOIN_KEY = "pending_join";
+const PENDING_JOIN_TTL = 3 * 24 * 60 * 60 * 1000;
+
+export const setPendingJoin = (path: string) => {
+  setPostAuthRedirect(path);
+  localStorage.setItem(
+    PENDING_JOIN_KEY,
+    JSON.stringify({ path, at: Date.now() })
+  );
+};
+
+export const takePendingJoin = (): string | null => {
+  const raw = localStorage.getItem(PENDING_JOIN_KEY);
+  localStorage.removeItem(PENDING_JOIN_KEY);
+  if (!raw) return null;
+  try {
+    const { path, at } = JSON.parse(raw);
+    return typeof path === "string" && Date.now() - at < PENDING_JOIN_TTL
+      ? path
+      : null;
+  } catch {
+    return null;
+  }
 };

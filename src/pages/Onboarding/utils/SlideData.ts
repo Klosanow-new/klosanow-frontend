@@ -12,9 +12,9 @@ export const slides = [
   },
   {
     image: chatting,
-    title: "Form an Interactive Academic Community",
+    title: "Run Your Classes in One Place",
     description:
-      "Maintain 24/7 interaction with your tutors/learners via the study chats",
+      "Organise lessons into courses and share one link with your whole class",
     id: "2",
   },
   {

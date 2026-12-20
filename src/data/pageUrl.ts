@@ -34,3 +34,17 @@ export const shareableLessonUrl = (lessonId: string) =>
 // it is a static fixture page with no data dependencies.
 export const slideGalleryPageSlug = "slides";
 export const slideGalleryPagePath = `/${slideGalleryPageSlug}`;
+
+// Courses (classrooms)
+export const coursesPagePath = "/courses";
+export const newCoursePagePath = "/courses/new";
+export const coursePageUrl = (id: string) => `/courses/${id}`;
+export const editCoursePageUrl = (id: string) => `/courses/${id}/edit`;
+export const joinPagePath = "/join";
+export const joinPageUrl = (code: string) => `${joinPagePath}/${code}`;
+export const shareableJoinUrl = (code: string) =>
+  `${window.location.origin}${joinPageUrl(code)}`;
+
+export const lessonQuizBuilderUrl = (courseId: string, lessonId: string) =>
+  `/courses/${courseId}/lessons/${lessonId}/quiz`;
+export const takeQuizUrl = (lessonId: string) => `/watch/${lessonId}/quiz`;

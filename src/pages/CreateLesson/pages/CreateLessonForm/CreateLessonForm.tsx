@@ -1,4 +1,5 @@
 import React from "react";
+import { getLessonCourse } from "src/utils/lessonCourse";
 import { useSearchParams } from "react-router-dom";
 import {
   CreateLessonFormContext,
@@ -52,6 +53,7 @@ const CreateLessonForm: React.FC = () => {
       tutor_name: user?.username || "",
       tutor_bio: user?.bio || "",
       thumbnailSize: draftData?.thumbnailSize || 0,
+      course: draftData?.course || (draft_id ? "" : getLessonCourse()),
     },
     template: draftData?.template || LessonTemplateType.Scroll,
     content: decoded.items,

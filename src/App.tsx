@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { Toaster } from "react-hot-toast";
 import { DashboardLayout } from "./components";
@@ -36,7 +36,16 @@ import {
   watchLessonPagePath,
 } from "./data/pageUrl";
 import useChatWebSocket from "./hooks/useChatWebSocket";
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, lazy } from "react";
+import { STUDY_CHAT_ENABLED } from "./data/features";
+import { coursesPagePath } from "./data/pageUrl";
+
+const CoursesHome = lazy(() => import("./pages/Courses/CoursesHome"));
+const CourseFormPage = lazy(() => import("./pages/Courses/CourseFormPage"));
+const CourseDetailPage = lazy(() => import("./pages/Courses/CourseDetailPage"));
+const JoinCoursePage = lazy(() => import("./pages/Courses/JoinCoursePage"));
+const QuizBuilderPage = lazy(() => import("./pages/Quiz/QuizBuilderPage"));
+const TakeQuizPage = lazy(() => import("./pages/Quiz/TakeQuizPage"));
 import { useNavigate } from "react-router-dom";
 import { useStoreDispatch, useStoreSelector } from "./redux/hooks";
 import { fetchChats, fetchStudyChats } from "./api-endpoints/studyChat";
@@ -71,7 +80,7 @@ function App() {
   const navigate = useNavigate();
   const dispatch = useStoreDispatch();
   const user = useStoreSelector((state) => state.user);
-  const { onNewMessage, isConnected } = useChatWebSocket();
+  const { onNewMessage, onNotificationNudge, isConnected } = useChatWebSocket();
   const storageContact = getStorageItem(CHAT_CONTACT_KEY);
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -159,7 +168,8 @@ function App() {
   );
 
   useEffect(() => {
-    if (!isConnected) return;
+    // No chat alerts while Study Chat is paused.
+    if (!isConnected || !STUDY_CHAT_ENABLED) return;
 
     return onNewMessage((payload: any) => {
       // The event carries the conversation's message list; the newest is last.
@@ -299,6 +309,103 @@ function App() {
     showBackgroundNotification,
   ]);
 
+  // New course lessons: refresh the bell and courses, and show a toast.
+  useEffect(() => {
+    if (!isConnected) return;
+    const off = onNotificationNudge(async (payload) => {
+      queryClient.invalidateQueries(["courses"]);
+      let fresh: NotificationsResponse | undefined;
+      try {
+        fresh = await queryClient.fetchQuery({
+          queryKey: NOTIFICATIONS_QUERY_KEY,
+          queryFn: getNotifications,
+        });
+      } catch {
+        return;
+      }
+      const n = fresh?.items.find(
+        (item) => item.chatType === "course" && item.chatId === payload?.id,
+      );
+      if (!n || n.isRead) return;
+      const name = senderName(n);
+      const url = notificationLink(n);
+      const open = () => {
+        markNotificationsRead({ chatId: n.chatId })
+          .catch(() => undefined)
+          .finally(() => queryClient.invalidateQueries(NOTIFICATIONS_QUERY_KEY));
+        navigate(url);
+        toast.closeAll();
+      };
+
+      if (
+        document.hidden &&
+        (await showBackgroundNotification(
+          n.chatTitle ? `New lesson · ${n.chatTitle}` : "New lesson",
+          `${name} posted “${n.preview ?? ""}”`,
+          n.chatId,
+          url,
+        ))
+      ) {
+        return;
+      }
+
+      playChime();
+      toast({
+        position: "top-right",
+        duration: 8000,
+        isClosable: true,
+        render: ({ onClose }) => (
+          <Box
+            as="button"
+            type="button"
+            onClick={() => {
+              onClose();
+              open();
+            }}
+            textAlign="left"
+            w="340px"
+            maxW="calc(100vw - 32px)"
+            bg="white"
+            borderRadius="xl"
+            boxShadow="lg"
+            border="1px solid"
+            borderColor="ink.100"
+            p="3"
+            display="flex"
+            gap="3"
+            alignItems="center"
+            _hover={{ bg: "ink.50" }}
+          >
+            <Avatar size="sm" name={name} src={n.sender?.photoURL} bg="brand.500" color="white" />
+            <Box minW="0" flex="1">
+              <Text fontSize="xs" color="brand.600" fontWeight={700} noOfLines={1}>
+                New lesson{n.chatTitle ? ` · ${n.chatTitle}` : ""}
+              </Text>
+              <Text fontSize="sm" color="ink.900" fontWeight={600} noOfLines={2}>
+                {n.preview}
+              </Text>
+              <Text fontSize="xs" color="ink.500" noOfLines={1}>
+                from {name}
+              </Text>
+            </Box>
+          </Box>
+        ),
+      });
+    });
+    return () => {
+      off();
+    };
+    // onNotificationNudge is rebuilt every render; the socket itself is shared.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isConnected,
+    queryClient,
+    toast,
+    playChime,
+    navigate,
+    showBackgroundNotification,
+  ]);
+
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
@@ -362,6 +469,8 @@ function App() {
           <Route path="/reset-verify" element={<ResetSplash />} />
 
           <Route path="/auth/reset-otp/:token" element={<ResetPassword />} />
+          {/* Course join links open before sign-up, so they sit outside the guard. */}
+          <Route path="/join/:code" element={<JoinCoursePage />} />
           {import.meta.env.DEV ? (
             <Route path={slideGalleryPageSlug} element={<SlideGallery />} />
           ) : null}
@@ -375,7 +484,23 @@ function App() {
                 element={<CreateLesson />}
               />
 
-              <Route path={`${studyChatPagePath}/*`} element={<StudyChat />} />
+              <Route
+                path={`${studyChatPagePath}/*`}
+                element={
+                  STUDY_CHAT_ENABLED ? (
+                    <StudyChat />
+                  ) : (
+                    <Navigate to={coursesPagePath} replace />
+                  )
+                }
+              />
+
+              <Route path="/courses" element={<CoursesHome />} />
+              <Route path="/courses/new" element={<CourseFormPage />} />
+              <Route path="/courses/:id" element={<CourseDetailPage />} />
+              <Route path="/courses/:id/edit" element={<CourseFormPage />} />
+              <Route path="/courses/:id/lessons/:lessonId/quiz" element={<QuizBuilderPage />} />
+              <Route path={`${watchLessonPagePath}/:lessonId/quiz`} element={<TakeQuizPage />} />
 
               {/* Shared lesson links land here */}
               <Route

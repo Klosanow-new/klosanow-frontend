@@ -78,7 +78,7 @@ export default function SignUp() {
     <AuthLayout
       eyebrow="Get started — it's free"
       title="Create your account"
-      subtitle="Create lessons, share them with learners and keep your study group in one place."
+      subtitle="Create courses and video lessons, or join a class your tutor shared with you."
       footer={
         <>
           Already have an account?{" "}

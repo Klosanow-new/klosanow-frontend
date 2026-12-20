@@ -115,6 +115,10 @@ const useChatWebSocket = () => {
       return () => offs.forEach((off) => off?.());
     },
 
+    // The server's nudge that a notification (e.g. a new course lesson) arrived.
+    onNotificationNudge: (cb: (data: { id?: string }) => void) =>
+      on("notifications:new", cb),
+
     // ---- Chat methods ----
     getAllChats: (cb: (chats: any) => void) => {
       emit(webSocketUrls.allChatsWebSocketUrl);

@@ -6,11 +6,14 @@ import {
   HiOutlineBell,
   HiOutlineCog6Tooth,
   HiOutlineUserCircle,
+  HiOutlineAcademicCap,
 } from "react-icons/hi2";
+import { STUDY_CHAT_ENABLED } from "src/data/features";
 import {
   allLessonsPagePath,
   dashboardPagePath,
   studyChatPagePath,
+  coursesPagePath,
 } from "src/data/pageUrl";
 
 export interface AppNavLink {
@@ -30,10 +33,20 @@ export const primaryNavLinks: AppNavLink[] = [
     matches: ["/lesson"],
   },
   {
-    label: "Study Chat",
-    href: studyChatPagePath,
-    icon: HiOutlineChatBubbleLeftRight,
+    label: "Courses",
+    href: coursesPagePath,
+    icon: HiOutlineAcademicCap,
+    matches: ["/join"],
   },
+  ...(STUDY_CHAT_ENABLED
+    ? [
+        {
+          label: "Study Chat",
+          href: studyChatPagePath,
+          icon: HiOutlineChatBubbleLeftRight,
+        },
+      ]
+    : []),
   { label: "Notifications", href: "/notifications", icon: HiOutlineBell },
   {
     label: "Settings",

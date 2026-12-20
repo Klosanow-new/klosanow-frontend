@@ -46,6 +46,8 @@ export interface Lesson {
   createdAt: string;
   updatedAt: string;
   __v: number;
+  /** Course id, when the lesson belongs to one. */
+  course?: string | null;
 }
 
 export interface CreateLessonFormValues {
@@ -58,6 +60,7 @@ export interface CreateLessonFormValues {
   thumbnailSize: number;
   tag: string;
   draftId?: string;
+  course?: string | null;
 }
 
 export interface Draft {
@@ -68,6 +71,7 @@ export interface Draft {
   about?: string;
   thumbnailUrl?: string;
   thumbnailSize?: number;
+  course?: string | null;
 }
 
 export interface LessonPayload {

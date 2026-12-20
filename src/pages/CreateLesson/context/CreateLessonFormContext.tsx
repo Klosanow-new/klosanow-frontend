@@ -18,6 +18,8 @@ export interface CreateLessonFormDefaultValues {
     tutor_bio: string;
     tutor_name: string;
     thumbnailSize: number;
+    /** Course id, or "" for a lesson outside any course. */
+    course: string;
   };
   content: Array<SlideItem>;
   slideStyle: SlideStyle;
@@ -46,6 +48,7 @@ export const DefaultFormValues: CreateLessonFormDefaultValues = {
     tutor_bio: "",
     tutor_name: "",
     thumbnailSize: 0,
+    course: "",
   },
   content: [],
   slideStyle: DEFAULT_SLIDE_STYLE,

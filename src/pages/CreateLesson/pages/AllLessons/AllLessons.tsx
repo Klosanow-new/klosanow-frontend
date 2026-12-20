@@ -28,7 +28,12 @@ import {
   unsaveLesson,
 } from "src/api-endpoints/lessons";
 import { useStoreDispatch, useStoreSelector } from "src/redux/hooks";
-import { createLessonPagePath, studyChatPagePath } from "src/data/pageUrl";
+import {
+  coursesPagePath,
+  createLessonPagePath,
+  studyChatPagePath,
+} from "src/data/pageUrl";
+import { STUDY_CHAT_ENABLED } from "src/data/features";
 import WatchLessonModal from "../../modals/WatchLessonModal";
 import OverlayLoader from "src/components/OverlayLoader";
 import { Search } from "src/components/Search/Search";
@@ -228,8 +233,13 @@ const AllLessons: React.FC = () => {
           ) : isSavedView ? (
             <EmptyState
               title="saved lesson"
-              link={studyChatPagePath}
-              description="Lessons shared with you in Study Chat will show up here once you save them."
+              link={STUDY_CHAT_ENABLED ? studyChatPagePath : coursesPagePath}
+              actionLabel={STUDY_CHAT_ENABLED ? undefined : "Open Courses"}
+              description={
+                STUDY_CHAT_ENABLED
+                  ? "Lessons shared with you in Study Chat will show up here once you save them."
+                  : "Lessons you save will show up here. Lessons from courses you've joined are in Courses."
+              }
             />
           ) : (
             <EmptyState title="lesson" link={createLessonPagePath} />

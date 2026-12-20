@@ -9,6 +9,7 @@ import {
 } from "@chakra-ui/react";
 import NotificationSettingItem from "../../components/NotificationSettingItem/NotificationSettingItem";
 import Header from "../../components/Header/Header";
+import { STUDY_CHAT_ENABLED } from "src/data/features";
 import usePushNotifications from "src/hooks/usePushNotifications";
 import NotificationItem from "../../components/NotificationItem/NotificationItem";
 import useLiveNotifications from "src/hooks/useLiveNotifications";
@@ -23,7 +24,7 @@ export default function NotificationSettings({
   const settings = [
     { name: "General" },
     { name: "Channels" },
-    { name: "Study Chats" },
+    ...(STUDY_CHAT_ENABLED ? [{ name: "Study Chats" }] : []),
     { name: "Subscriptions" },
   ];
 

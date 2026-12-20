@@ -64,6 +64,12 @@ interface VideoPlayerProps {
    * survives if that ever changes.
    */
   protected?: boolean;
+  /** Called on every time update, for watch tracking. */
+  onTimeTick?: (video: HTMLVideoElement) => void;
+  /** Called on pause, end and seek. */
+  onPlaybackStop?: (video: HTMLVideoElement) => void;
+  /** Resume point in seconds, applied once the length is known. */
+  startAt?: number;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -76,7 +82,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onError,
   // `protected` is a reserved word under strict mode, which every module is.
   protected: isProtected = false,
+  onTimeTick,
+  onPlaybackStop,
+  startAt,
 }) => {
+  const resumed = React.useRef(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const ref = React.useRef<HTMLVideoElement>(null);
   const idleTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,6 +151,21 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     resolveInfiniteDuration(video, (value) => {
       setDuration(value);
       if (Number.isFinite(value)) onDurationResolved?.(value);
+      // Pick up where the viewer left off, unless that was the very start or end.
+      if (
+        !resumed.current &&
+        startAt &&
+        Number.isFinite(value) &&
+        startAt > 5 &&
+        startAt < value - 5
+      ) {
+        resumed.current = true;
+        // After the length probe has put the playhead back to 0.
+        setTimeout(() => {
+          video.currentTime = startAt;
+          setCurrentTime(startAt);
+        }, 0);
+      }
     });
   };
 
@@ -149,6 +174,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!video) return;
 
     setCurrentTime(video.currentTime);
+    onTimeTick?.(video);
 
     if (video.buffered.length) {
       setBuffered(video.buffered.end(video.buffered.length - 1));
@@ -349,10 +375,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           onPause={() => {
             setPlaying(false);
             setControlsVisible(true);
+            if (ref.current) onPlaybackStop?.(ref.current);
           }}
           onEnded={() => {
             setPlaying(false);
             setControlsVisible(true);
+            if (ref.current) onPlaybackStop?.(ref.current);
+          }}
+          onSeeking={() => {
+            if (ref.current) onPlaybackStop?.(ref.current);
           }}
           onError={() => {
             setLoadFailed(true);

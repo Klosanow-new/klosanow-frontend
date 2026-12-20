@@ -9,7 +9,8 @@ export type NotificationKind =
   | "video"
   | "voice"
   | "document"
-  | "attachment";
+  | "attachment"
+  | "course_lesson";
 
 export interface ServerNotification {
   _id: string;
@@ -21,8 +22,10 @@ export interface ServerNotification {
     photoURL?: string;
   } | null;
   kind: NotificationKind;
-  chatType: "chat" | "studychat";
+  /** "course": a new course lesson; chatId is the lesson, chatTitle the course. */
+  chatType: "chat" | "studychat" | "course";
   chatId: string;
+  course?: string | null;
   chatTitle?: string;
   preview?: string;
   count: number;

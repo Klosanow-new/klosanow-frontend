@@ -11,11 +11,12 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
+import { STUDY_CHAT_ENABLED } from "src/data/features";
 import {
   HiArrowRight,
   HiOutlineBookmark,
   HiOutlineBookOpen,
-  HiOutlineChatBubbleLeftRight,
+  HiOutlineAcademicCap,
   HiOutlinePlus,
   HiOutlineSparkles,
 } from "react-icons/hi2";
@@ -33,6 +34,7 @@ import {
   allLessonsPagePath,
   createLessonPagePath,
   studyChatPagePath,
+  coursesPagePath,
 } from "src/data/pageUrl";
 import { WatchLessonModal } from "../CreateLesson";
 
@@ -228,7 +230,7 @@ const Dashboard: React.FC = () => {
             position="relative"
             fontSize={{ base: "sm", md: "md" }}
           >
-            Pick up where you left off, share a lesson with your study group,
+            Pick up where you left off, organise your lessons into courses,
             or record something new.
           </Text>
           <Flex gap="3" wrap="wrap" position="relative">
@@ -244,14 +246,14 @@ const Dashboard: React.FC = () => {
             </Button>
             <Button
               as={Link}
-              to={studyChatPagePath}
+              to={coursesPagePath}
               variant="outline"
               color="white"
               borderColor="whiteAlpha.600"
               _hover={{ bg: "whiteAlpha.200" }}
-              leftIcon={<Icon as={HiOutlineChatBubbleLeftRight} boxSize={5} />}
+              leftIcon={<Icon as={HiOutlineAcademicCap} boxSize={5} />}
             >
-              Study Chat
+              Courses
             </Button>
           </Flex>
         </Box>
@@ -300,9 +302,14 @@ const Dashboard: React.FC = () => {
         state.lessonType === LessonType.Saved ? (
           <EmptyState
             title="saved lesson"
-            link={studyChatPagePath}
+            link={STUDY_CHAT_ENABLED ? studyChatPagePath : coursesPagePath}
             height="sm"
-            description="Lessons shared with you in Study Chat will show up here once you save them."
+            actionLabel={STUDY_CHAT_ENABLED ? undefined : "Open Courses"}
+            description={
+              STUDY_CHAT_ENABLED
+                ? "Lessons shared with you in Study Chat will show up here once you save them."
+                : "Lessons you save will show up here. Lessons from courses you've joined are in Courses."
+            }
           />
         ) : (
           <EmptyState title="lesson" link={createLessonPagePath} height="sm" />
