@@ -33,6 +33,7 @@ import { MoveIcon, PauseIcon, RecordIcon, StopRecordIcon } from "../assets";
 import { CreateLessonFormContext } from "../context/CreateLessonFormContext";
 import SlideRenderer from "../slides/SlideRenderer";
 import { buildTitleSlide } from "../slides/buildTitleSlide";
+import { isCanvasSlide } from "../deck/types";
 // import { btnStyles } from "../data";
 import { PlayIcon } from "src/assets/svgs";
 import {
@@ -152,7 +153,8 @@ const RecordVideoModal: React.FC<RecordVideoModalProps> = ({
     </div>
   `;
 
-  const slides: SlideItem[] = [buildTitleSlide(form_info), ...content];
+  // Designed decks bring their own title slide.
+  const slides: SlideItem[] = isCanvasSlide(content[0]) ? content : [buildTitleSlide(form_info), ...content];
   const scrollItems = [scrollTitle, ...content];
 
   const handleStopRecording = async () => {

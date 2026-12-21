@@ -14,6 +14,7 @@ import { btnStyles } from "../../data";
 import { colors } from "src/data/colors";
 import SlideRenderer from "../../slides/SlideRenderer";
 import { buildTitleSlide } from "../../slides/buildTitleSlide";
+import { isCanvasSlide } from "../../deck/types";
 
 const LessonPreview: React.FC = () => {
   const [index, setIndex] = React.useState(0);
@@ -41,7 +42,8 @@ const LessonPreview: React.FC = () => {
     </div>
   `;
 
-  const slides: SlideItem[] = [buildTitleSlide(form_info), ...content];
+  // Designed decks bring their own title slide.
+  const slides: SlideItem[] = isCanvasSlide(content[0]) ? content : [buildTitleSlide(form_info), ...content];
   const scrollItems = [scrollTitle, ...content];
 
   return (

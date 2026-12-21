@@ -1,0 +1,120 @@
+.dk-slide {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.dk-el {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.dk-textbox {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.dk-text {
+  outline: none;
+  white-space: pre-wrap;
+  min-height: 1em;
+  cursor: inherit;
+
+  &[contenteditable="true"] {
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  // Each line is its own block; list styles turn them into items.
+  &.dk-list-bullet > *,
+  &.dk-list-number > *,
+  &.dk-list-check > * {
+    position: relative;
+    padding-left: 1.25em;
+  }
+
+  &.dk-list-bullet > *::before {
+    content: "";
+    position: absolute;
+    left: 0.25em;
+    top: calc(0.5lh - 0.17em);
+    width: 0.34em;
+    height: 0.34em;
+    border-radius: 50%;
+    background: var(--dk-list-color, currentColor);
+  }
+
+  &.dk-list-number {
+    counter-reset: dk-n;
+  }
+
+  &.dk-list-number > * {
+    counter-increment: dk-n;
+    padding-left: 1.6em;
+  }
+
+  &.dk-list-number > *::before {
+    content: counter(dk-n) ".";
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+    color: var(--dk-list-color, currentColor);
+  }
+
+  &.dk-list-check > *::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    font-weight: 800;
+    color: var(--dk-list-color, currentColor);
+  }
+
+  &.dk-list-bullet > * + *,
+  &.dk-list-number > * + *,
+  &.dk-list-check > * + * {
+    margin-top: 0.35em;
+  }
+}
+
+.dk-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  td {
+    vertical-align: middle;
+    overflow-wrap: break-word;
+  }
+}
+
+.dk-img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  background: repeating-linear-gradient(135deg, rgba(123, 88, 244, 0.06) 0 1cqw, rgba(123, 88, 244, 0.1) 1cqw 2cqw);
+  border: 0.15cqw dashed rgba(123, 88, 244, 0.55);
+  color: #5b3fd6;
+  font: 600 1.1cqw/1.3 system-ui, sans-serif;
+  text-align: center;
+  box-sizing: border-box;
+}

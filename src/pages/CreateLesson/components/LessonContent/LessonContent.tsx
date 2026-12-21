@@ -3,17 +3,18 @@ import React from "react";
 import { LessonTemplateType } from "src/types";
 import SlideLessonContent from "./SlideLessonContent";
 import ScrollLessonContent from "./ScrollLessonContent";
+import DeckLessonContent from "./DeckLessonContent";
 import { CreateLessonFormContext } from "../../context/CreateLessonFormContext";
+import { isCanvasSlide } from "../../deck/types";
 
 const LessonContent: React.FC = () => {
-  const { template } = React.useContext(CreateLessonFormContext);
+  const { template, content } = React.useContext(CreateLessonFormContext);
 
-  const LessonContentComponent = {
-    [LessonTemplateType.Scroll]: ScrollLessonContent,
-    [LessonTemplateType.Slide]: SlideLessonContent,
-  }[template];
+  if (template === LessonTemplateType.Scroll) return <ScrollLessonContent />;
 
-  return <LessonContentComponent />;
+  // Drafts made with the earlier slide editor keep opening in it.
+  const isOldDeck = content.length > 0 && !content.every((c) => isCanvasSlide(c));
+  return isOldDeck ? <SlideLessonContent /> : <DeckLessonContent />;
 };
 
 export default LessonContent;
