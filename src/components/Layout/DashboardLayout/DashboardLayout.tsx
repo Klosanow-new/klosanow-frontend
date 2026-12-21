@@ -4,9 +4,11 @@ import { SideBar, NavBar, BottomNav, EnablePushBanner } from "../../";
 import NotificationModal from "../../Modals/NotificationModal/NotificationModal";
 import useLiveNotifications from "src/hooks/useLiveNotifications";
 import MobileNoticeModal from "src/pages/Dashboard/components/MobileNotice";
+import { useIsStudent } from "src/utils/accountType";
 
 const DashboardLayout = () => {
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const isStudent = useIsStudent();
   const { notifications, unreadCount: unread, markAllRead } =
     useLiveNotifications();
 
@@ -26,7 +28,8 @@ const DashboardLayout = () => {
           unreadCount={unread}
           onMarkAllRead={markAllRead}
         />
-        <MobileNoticeModal />
+        {/* Only tutors create lessons, so only they need the "use a desktop" note. */}
+        {!isStudent && <MobileNoticeModal />}
         <Box
           as="main"
           flex="1"
