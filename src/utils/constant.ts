@@ -125,3 +125,14 @@ export const takePendingJoin = (): string | null => {
     return null;
   }
 };
+
+/** Whether a course join link is waiting for this visitor to finish signing up. */
+export const hasPendingJoin = (): boolean => {
+  if (sessionStorage.getItem(POST_AUTH_REDIRECT_KEY)?.startsWith("/join/")) return true;
+  try {
+    const { path, at } = JSON.parse(localStorage.getItem(PENDING_JOIN_KEY) || "null") ?? {};
+    return typeof path === "string" && Date.now() - at < PENDING_JOIN_TTL;
+  } catch {
+    return false;
+  }
+};

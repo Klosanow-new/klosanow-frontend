@@ -74,6 +74,11 @@ export interface CourseDetail extends CourseSummary {
       best: { score: number; total: number; percent: number; passed: boolean } | null;
     }
   >;
+  /** Students: announcements they haven't opened. */
+  unreadAnnouncements?: number;
+  /** Tutor: questions waiting for an answer. */
+  unansweredQuestions?: number;
+  questionCount?: number;
 }
 
 export interface AttendanceStudent {
@@ -190,3 +195,97 @@ export const moveLessonToCourse = async (lessonId: string, course: string | null
 
 export const apiError = (error: any, fallback = "Something went wrong. Please try again.") =>
   error?.response?.data?.message || fallback;
+
+/* ---------- Student home ---------- */
+
+export interface CourseRef {
+  _id: string;
+  code?: string;
+  title: string;
+}
+
+export interface LearnerHome {
+  courses: {
+    _id: string;
+    code?: string;
+    title: string;
+    coverUrl?: string;
+    tutor: { name: string; photoURL?: string };
+    lessonCount: number;
+    attended: number;
+    unreadAnnouncements: number;
+  }[];
+  continueWatching: {
+    _id: string;
+    title: string;
+    thumbnailUrl?: string;
+    course: CourseRef | null;
+    percent: number;
+    lastPosition: number;
+  }[];
+  quizzesToTake: {
+    _id: string;
+    lesson: { _id: string; title: string };
+    course: CourseRef | null;
+    questionCount: number;
+    locked: boolean;
+    watchedPercent: number;
+  }[];
+  announcements: {
+    _id: string;
+    title: string;
+    body: string;
+    createdAt: string;
+    course: CourseRef | null;
+    author: string;
+    read: boolean;
+  }[];
+  answers: {
+    _id: string;
+    lesson: { _id: string; title: string };
+    course: CourseRef | null;
+    question: string;
+    answer: string;
+    answeredAt?: string;
+  }[];
+}
+
+export const LEARNER_HOME_KEY = ["courses", "learner-home"];
+export const getLearnerHome = async (): Promise<LearnerHome> =>
+  (await Axios.get("courses/me/home", auth())).data?.data;
+
+export const TEACHING_SUMMARY_KEY = ["courses", "teaching-summary"];
+export const getTeachingSummary = async (): Promise<{ unanswered: number; unansweredByCourse: Record<string, number> }> =>
+  (await Axios.get("courses/me/teaching-summary", auth())).data?.data;
+
+/* ---------- Announcements ---------- */
+
+export interface Announcement {
+  _id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  createdAt: string;
+  editedAt: string | null;
+  author: { _id: string; name: string; photoURL?: string } | null;
+  read?: boolean;
+  readCount?: number;
+  studentCount?: number;
+}
+
+export const announcementsKey = (courseId: string) => ["courses", "announcements", courseId];
+
+export const getAnnouncements = async (courseId: string): Promise<{ isTutor: boolean; items: Announcement[] }> =>
+  (await Axios.get(`courses/${courseId}/announcements`, auth())).data?.data;
+
+export const postAnnouncement = async (courseId: string, input: { title: string; body: string; pinned: boolean }) =>
+  (await Axios.post(`courses/${courseId}/announcements`, input, auth())).data;
+
+export const updateAnnouncement = async (
+  courseId: string,
+  id: string,
+  input: Partial<{ title: string; body: string; pinned: boolean }>,
+): Promise<Announcement> => (await Axios.patch(`courses/${courseId}/announcements/${id}`, input, auth())).data?.data;
+
+export const deleteAnnouncement = async (courseId: string, id: string) =>
+  (await Axios.delete(`courses/${courseId}/announcements/${id}`, auth())).data;

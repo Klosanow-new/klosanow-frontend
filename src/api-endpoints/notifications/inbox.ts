@@ -10,7 +10,11 @@ export type NotificationKind =
   | "voice"
   | "document"
   | "attachment"
-  | "course_lesson";
+  | "course_lesson"
+  | "course_announcement"
+  | "course_question"
+  | "course_answer"
+  | "course_reply";
 
 export interface ServerNotification {
   _id: string;
@@ -26,6 +30,8 @@ export interface ServerNotification {
   chatType: "chat" | "studychat" | "course";
   chatId: string;
   course?: string | null;
+  /** Q&A notifications: the lesson the question is on (chatId is the question). */
+  lesson?: string | null;
   chatTitle?: string;
   preview?: string;
   count: number;

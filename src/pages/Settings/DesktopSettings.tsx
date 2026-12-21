@@ -16,10 +16,13 @@ import AccountInfo from "../AccountInfo/AccountInfo";
 import ChangePassword from "./components/ChangePassword";
 import LegalLinks from "./components/LegalLinks";
 import { HelpOptions } from "../Help/Help";
+import AccountTypeCard from "./components/AccountTypeCard";
+import { useIsStudent } from "src/utils/accountType";
 
 const DesktopSettings = () => {
   // const { isOpen, onOpen, onClose } = useDisclosure();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const isStudent = useIsStudent();
   const selectedStyle = {
     borderBottom: "3px solid #7B58F4",
     color: "#7B58F4",
@@ -112,7 +115,7 @@ const DesktopSettings = () => {
             <Tab _selected={selectedStyle} style={tabStyle}>
               Notifications{" "}
             </Tab>
-            <Tab _selected={selectedStyle} style={tabStyle}>
+            <Tab _selected={selectedStyle} style={tabStyle} display={isStudent ? "none" : undefined}>
               Subscriptions{" "}
             </Tab>
             <Tab _selected={selectedStyle} style={tabStyle}>
@@ -127,6 +130,7 @@ const DesktopSettings = () => {
           </TabList>
           <TabPanels>
             <TabPanel>
+              <AccountTypeCard />
               <AccountInfo />
             </TabPanel>
             <TabPanel>

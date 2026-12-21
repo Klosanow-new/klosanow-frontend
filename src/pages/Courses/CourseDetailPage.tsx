@@ -47,8 +47,10 @@ import StudentsPanel from "./components/StudentsPanel";
 import SettingsPanel from "./components/SettingsPanel";
 import AttendancePanel from "./components/AttendancePanel";
 import AssessmentsPanel from "./components/AssessmentsPanel";
+import AnnouncementsPanel from "./components/AnnouncementsPanel";
+import QAPanel from "./components/QAPanel";
 
-type Tab = "lessons" | "students" | "attendance" | "assessments" | "settings";
+type Tab = "lessons" | "announcements" | "qa" | "students" | "attendance" | "assessments" | "settings";
 
 const Stat = ({ icon, value, label }: { icon: any; value: number; label: string }) => (
   <HStack spacing="2" color="ink.600" fontSize="sm">
@@ -155,15 +157,21 @@ const CourseDetailPage = () => {
   }
 
   const isTutor = course.role === "tutor";
-  const tabs: { id: Tab; label: string }[] = isTutor
+  const tabs: { id: Tab; label: string; badge?: number }[] = isTutor
     ? [
         { id: "lessons", label: `Lessons · ${course.lessonCount}` },
+        { id: "announcements", label: "Announcements" },
+        { id: "qa", label: "Q&A", badge: course.unansweredQuestions },
         { id: "students", label: `Students · ${course.studentCount}` },
         { id: "attendance", label: "Attendance" },
         { id: "assessments", label: "Assessments" },
         { id: "settings", label: "Settings" },
       ]
-    : [{ id: "lessons", label: `Lessons · ${course.lessonCount}` }];
+    : [
+        { id: "lessons", label: `Lessons · ${course.lessonCount}` },
+        { id: "announcements", label: "Announcements", badge: course.unreadAnnouncements },
+        { id: "qa", label: `Q&A${course.questionCount ? ` · ${course.questionCount}` : ""}` },
+      ];
 
   return wrap(
     <>
@@ -270,13 +278,35 @@ const CourseDetailPage = () => {
                 _hover={{ color: on ? "brand.600" : "ink.800" }}
               >
                 {t.label}
+                {!!t.badge && (
+                  <Box
+                    as="span"
+                    ml="1.5"
+                    px="1.5"
+                    minW="18px"
+                    display="inline-block"
+                    textAlign="center"
+                    borderRadius="full"
+                    bg="brand.500"
+                    color="white"
+                    fontSize="10px"
+                    fontWeight={700}
+                    lineHeight="18px"
+                  >
+                    {t.badge}
+                  </Box>
+                )}
               </Box>
             );
           })}
         </Flex>
       )}
 
-      {tab === "students" && isTutor ? (
+      {tab === "announcements" ? (
+        <AnnouncementsPanel course={course} />
+      ) : tab === "qa" ? (
+        <QAPanel course={course} />
+      ) : tab === "students" && isTutor ? (
         <StudentsPanel course={course} />
       ) : tab === "attendance" && isTutor ? (
         <AttendancePanel course={course} />

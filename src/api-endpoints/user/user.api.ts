@@ -30,3 +30,12 @@ export const postUser = async (
 
   return data;
 };
+
+export const switchAccountType = async (accountType: "tutor" | "student") => {
+  const { data } = await Axios.patch(
+    `/${userRoute}/me/account-type`,
+    { accountType },
+    { headers: { Authorization: `Bearer ${getToken()}` } }
+  );
+  return data;
+};

@@ -1,15 +1,22 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   Box,
   Button,
+  Circle,
+  Flex,
   FormControl,
   FormErrorMessage,
   FormLabel,
+  Icon,
   Link,
   SimpleGrid,
   Stack,
+  Text,
 } from "@chakra-ui/react";
-import { Link as RouteLink, useNavigate } from "react-router-dom";
+import { Link as RouteLink, useNavigate, useSearchParams } from "react-router-dom";
+import { HiOutlineAcademicCap, HiOutlineBookOpen, HiOutlinePresentationChartBar } from "react-icons/hi2";
+import { hasPendingJoin } from "src/utils/constant";
 import { useFormik } from "formik";
 import toast from "react-hot-toast";
 import { AxiosError } from "axios";
@@ -25,8 +32,31 @@ import { PasswordField, TextField } from "src/components/AuthLayout/fields";
 // @ts-ignore
 const MyPhoneInput = PhoneInput.default ? PhoneInput.default : PhoneInput;
 
+type AccountType = "student" | "tutor";
+
+const CHOICES: { id: AccountType; title: string; text: string; icon: typeof HiOutlineBookOpen }[] = [
+  {
+    id: "student",
+    title: "I'm a student",
+    text: "Join your tutor's courses, watch lessons, take quizzes and ask questions.",
+    icon: HiOutlineBookOpen,
+  },
+  {
+    id: "tutor",
+    title: "I'm a tutor",
+    text: "Create courses and video lessons, track attendance, set quizzes and answer questions.",
+    icon: HiOutlinePresentationChartBar,
+  },
+];
+
 export default function SignUp() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const joining = hasPendingJoin();
+  const asParam = params.get("as");
+  const [accountType, setAccountType] = useState<AccountType | null>(
+    joining ? "student" : asParam === "tutor" || asParam === "student" ? asParam : null
+  );
 
   const { mutate, isLoading } = useMutation(signUpApi, {
     onSuccess: (data) => {
@@ -59,7 +89,7 @@ export default function SignUp() {
         email: values.email.trim(),
       };
       localStorage.setItem("email", payload.email);
-      mutate(payload);
+      mutate({ ...payload, accountType: accountType ?? "student" });
     },
   });
 
@@ -74,22 +104,88 @@ export default function SignUp() {
     error: err(field),
   });
 
+  const footer = (
+    <>
+      Already have an account?{" "}
+      <Link as={RouteLink} to="/sign-in" color="brand.600" fontWeight={700}>
+        Sign in
+      </Link>
+    </>
+  );
+
+  if (!accountType)
+    return (
+      <AuthLayout
+        eyebrow="Get started — it's free"
+        title="How will you use Klosanow?"
+        subtitle="Pick one to get started. You can change this later in Settings."
+        footer={footer}
+      >
+        <Stack spacing="3" role="radiogroup" aria-label="Account type">
+          {CHOICES.map((c) => (
+            <Flex
+              key={c.id}
+              as="button"
+              type="button"
+              role="radio"
+              aria-checked={false}
+              onClick={() => setAccountType(c.id)}
+              textAlign="left"
+              align="center"
+              gap="4"
+              p="5"
+              borderRadius="2xl"
+              border="2px solid"
+              borderColor="ink.100"
+              bg="white"
+              _hover={{ borderColor: "brand.400", bg: "brand.50" }}
+              transition="all 0.15s"
+            >
+              <Circle size="52px" bg="brand.50" color="brand.600" flexShrink={0}>
+                <Icon as={c.icon} boxSize={6} />
+              </Circle>
+              <Box>
+                <Text fontWeight={800} fontSize="md" color="ink.900">
+                  {c.title}
+                </Text>
+                <Text fontSize="sm" color="ink.600" mt="0.5">
+                  {c.text}
+                </Text>
+              </Box>
+            </Flex>
+          ))}
+        </Stack>
+      </AuthLayout>
+    );
+
+  const chosen = CHOICES.find((c) => c.id === accountType)!;
+
   return (
     <AuthLayout
-      eyebrow="Get started — it's free"
-      title="Create your account"
-      subtitle="Create courses and video lessons, or join a class your tutor shared with you."
-      footer={
-        <>
-          Already have an account?{" "}
-          <Link as={RouteLink} to="/sign-in" color="brand.600" fontWeight={700}>
-            Sign in
-          </Link>
-        </>
+      eyebrow={joining ? "You're joining a course" : "Get started — it's free"}
+      title={accountType === "tutor" ? "Create your tutor account" : "Create your student account"}
+      subtitle={
+        joining
+          ? "Create your account and you'll go straight to the course to finish joining."
+          : chosen.text
       }
+      footer={footer}
     >
       <Box as="form" onSubmit={formik.handleSubmit} noValidate>
         <Stack spacing="5">
+          {!joining && (
+            <Flex align="center" justify="space-between" bg="brand.50" borderRadius="xl" px="4" py="2.5">
+              <Flex align="center" gap="2" color="brand.700">
+                <Icon as={accountType === "tutor" ? HiOutlineAcademicCap : HiOutlineBookOpen} boxSize={5} />
+                <Text fontSize="sm" fontWeight={700}>
+                  {accountType === "tutor" ? "Tutor account" : "Student account"}
+                </Text>
+              </Flex>
+              <Button size="xs" variant="ghost" color="brand.700" onClick={() => setAccountType(null)}>
+                Change
+              </Button>
+            </Flex>
+          )}
           <SimpleGrid columns={{ base: 1, sm: 2 }} spacing="4">
             <TextField
               label="First name"

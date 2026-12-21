@@ -9,7 +9,9 @@ import {
   Spinner,
   Text,
 } from "@chakra-ui/react";
-import { Link as RouterLink, useParams, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useParams, useNavigate, useSearchParams } from "react-router-dom";
+import LessonQA from "src/components/QA/LessonQA";
+import type { VideoController } from "src/components/VideoPlayer/VideoPlayer";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HiArrowLeft, HiOutlineCheckBadge, HiOutlineClipboardDocumentCheck } from "react-icons/hi2";
 import { courseKey, getCourse } from "src/api-endpoints/courses";
@@ -26,6 +28,10 @@ import thumbnailPlaceholder from "src/assets/images/thumb.jpg";
 
 const WatchLesson: React.FC = () => {
   const { lessonId } = useParams();
+  const [searchParams] = useSearchParams();
+  const player = React.useRef<VideoController | null>(null);
+  const getVideoTime = React.useCallback(() => player.current?.currentTime() ?? null, []);
+  const seekVideo = React.useCallback((t: number) => player.current?.seek(t), []);
   const navigate = useNavigate();
   const lessons = useStoreSelector((state) => state.lessons["lessons"]);
 
@@ -188,6 +194,7 @@ const WatchLesson: React.FC = () => {
         onTimeTick={tracker.onTick}
         onPlaybackStop={tracker.onStop}
         startAt={initialPosition.current}
+        controllerRef={player}
       />
 
       {isStudent && (
@@ -281,6 +288,15 @@ const WatchLesson: React.FC = () => {
         <Text fontSize="14px" mt="12px" fontWeight="500">
           {lesson.tutor_bio}
         </Text>
+      )}
+
+      {course.data && lessonId && (
+        <LessonQA
+          lessonId={lessonId}
+          getCurrentTime={getVideoTime}
+          onSeek={seekVideo}
+          highlightId={searchParams.get("q")}
+        />
       )}
     </Box>
   );

@@ -1,4 +1,7 @@
 import React from "react";
+import LearnerHome from "./LearnerHome";
+import UnansweredBanner from "./UnansweredBanner";
+import { useIsStudent } from "src/utils/accountType";
 import {
   Box,
   Button,
@@ -119,7 +122,7 @@ const CardGridSkeleton = () => (
   </SimpleGrid>
 );
 
-const Dashboard: React.FC = () => {
+const TutorDashboard: React.FC = () => {
   const dispatch = useStoreDispatch();
   const user = useStoreSelector((state) => state.user);
   const lessons = useStoreSelector((state) => state.lessons.lessons);
@@ -171,6 +174,7 @@ const Dashboard: React.FC = () => {
       px={{ base: "4", md: "6", xl: "8" }}
       py={{ base: "5", md: "8" }}
     >
+      <UnansweredBanner />
       {/* Hero */}
       <Grid
         templateColumns={{ base: "1fr", lg: "1.6fr 1fr" }}
@@ -338,5 +342,8 @@ const Dashboard: React.FC = () => {
     </Box>
   );
 };
+
+/** Students get a learner home; tutors keep the lessons dashboard. */
+const Dashboard: React.FC = () => (useIsStudent() ? <LearnerHome /> : <TutorDashboard />);
 
 export default Dashboard;

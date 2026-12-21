@@ -7,6 +7,7 @@ export interface SingleUserI {
   email: string;
   phoneNumber: string;
   role: string;
+  accountType?: "tutor" | "student";
   bio?: string;
   profilePhoto?: string;
   createdLessons: Array<any>;

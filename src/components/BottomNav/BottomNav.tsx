@@ -1,9 +1,11 @@
 import { Flex, Icon, Text } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
-import { isNavLinkActive, mobileNavLinks } from "../Layout/navLinks";
+import { isNavLinkActive, mobileNavLinksFor } from "../Layout/navLinks";
+import { useAccountType } from "src/utils/accountType";
 
 const BottomNav: React.FC = () => {
   const { pathname } = useLocation();
+  const accountType = useAccountType();
 
   return (
     <Flex
@@ -23,7 +25,7 @@ const BottomNav: React.FC = () => {
       pt="2"
       pb="calc(0.5rem + env(safe-area-inset-bottom))"
     >
-      {mobileNavLinks.map((link) => {
+      {mobileNavLinksFor(accountType).map((link) => {
         const active = isNavLinkActive(link, pathname);
         return (
           <Flex

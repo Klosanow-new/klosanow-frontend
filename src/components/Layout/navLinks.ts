@@ -68,6 +68,24 @@ export const mobileNavLinks: AppNavLink[] = [
   },
 ];
 
+/** Students only watch, take quizzes and ask questions: no lesson-making pages. */
+export const navLinksFor = (accountType: "tutor" | "student"): AppNavLink[] =>
+  accountType === "student"
+    ? primaryNavLinks
+        .filter((l) => l.href !== allLessonsPagePath)
+        .map((l) => (l.href === coursesPagePath ? { ...l, label: "My courses" } : l))
+    : primaryNavLinks;
+
+export const mobileNavLinksFor = (accountType: "tutor" | "student"): AppNavLink[] =>
+  accountType === "student"
+    ? [
+        primaryNavLinks[0],
+        { ...primaryNavLinks[2], label: "Courses" },
+        { label: "Alerts", href: "/notifications", icon: HiOutlineBell },
+        mobileNavLinks[3],
+      ]
+    : mobileNavLinks;
+
 export const isNavLinkActive = (link: AppNavLink, pathname: string) => {
   const path = pathname.toLowerCase();
   const prefixes = [link.href, ...(link.matches || [])].map((p) =>

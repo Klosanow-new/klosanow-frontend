@@ -15,11 +15,13 @@ import logo from "../../assets/SplashScreenImg/SplashLogo.png";
 import { createLessonPagePath, dashboardPagePath } from "src/data/pageUrl";
 import { useStoreSelector } from "src/redux/hooks";
 import { signOut } from "src/utils/session";
-import { primaryNavLinks, isNavLinkActive } from "../Layout/navLinks";
+import { navLinksFor, isNavLinkActive } from "../Layout/navLinks";
+import { useAccountType } from "src/utils/accountType";
 import { NavItem } from "./NavItem";
 
 const SideBar: React.FC = () => {
   const { pathname } = useLocation();
+  const accountType = useAccountType();
   const user = useStoreSelector((state) => state.user?.data);
   const fullName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
@@ -48,6 +50,7 @@ const SideBar: React.FC = () => {
         <Image src={logo} alt="Klosanow" h="34px" w="auto" />
       </Box>
 
+      {accountType === "tutor" && (
       <Button
         as={Link}
         to={createLessonPagePath}
@@ -58,6 +61,7 @@ const SideBar: React.FC = () => {
       >
         New lesson
       </Button>
+      )}
 
       <Text
         px="3"
@@ -72,7 +76,7 @@ const SideBar: React.FC = () => {
       </Text>
 
       <VStack as="nav" align="stretch" spacing="1">
-        {primaryNavLinks.map((link) => (
+        {navLinksFor(accountType).map((link) => (
           <NavItem
             key={link.href}
             to={link.href}

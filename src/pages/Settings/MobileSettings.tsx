@@ -12,10 +12,13 @@ import { useSelector } from "react-redux";
 import { RootState } from "../../redux/store";
 import { HiUserCircle } from "react-icons/hi";
 import useChatWebSocket from "src/hooks/useChatWebSocket";
+import AccountTypeCard from "./components/AccountTypeCard";
+import { useIsStudent } from "src/utils/accountType";
 
 const MobileSettings = () => {
   const user = useSelector((state: RootState) => state.user);
   const { disconnectWebSocket } = useChatWebSocket();
+  const isStudent = useIsStudent();
   return (
     <Box
       backgroundColor="#f6f6f6"
@@ -63,6 +66,9 @@ const MobileSettings = () => {
         </Box>
 
         <Box w="100%">
+          <Box mt="6">
+            <AccountTypeCard />
+          </Box>
           <Box
             background="neutral.10"
             marginTop="30"
@@ -81,7 +87,7 @@ const MobileSettings = () => {
             />
           </Box>
 
-          <Box mt="5" background="neutral.10" borderRadius="10" padding="10px">
+          <Box mt="5" background="neutral.10" borderRadius="10" padding="10px" display={isStudent ? "none" : undefined}>
             <SettingsItem
               imageSrc={wallet}
               text="Subscription"

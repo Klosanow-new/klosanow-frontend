@@ -70,6 +70,13 @@ interface VideoPlayerProps {
   onPlaybackStop?: (video: HTMLVideoElement) => void;
   /** Resume point in seconds, applied once the length is known. */
   startAt?: number;
+  /** Lets the page read the position and jump to a moment (lesson Q&A). */
+  controllerRef?: React.MutableRefObject<VideoController | null>;
+}
+
+export interface VideoController {
+  currentTime: () => number | null;
+  seek: (seconds: number) => void;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -85,10 +92,29 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onTimeTick,
   onPlaybackStop,
   startAt,
+  controllerRef,
 }) => {
   const resumed = React.useRef(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const ref = React.useRef<HTMLVideoElement>(null);
+
+  React.useEffect(() => {
+    if (!controllerRef) return;
+    controllerRef.current = {
+      currentTime: () => (ref.current ? ref.current.currentTime : null),
+      seek: (seconds: number) => {
+        const video = ref.current;
+        if (!video) return;
+        video.currentTime = Math.max(0, seconds);
+        setCurrentTime(video.currentTime);
+        containerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        video.play().catch(() => undefined);
+      },
+    };
+    return () => {
+      controllerRef.current = null;
+    };
+  }, [controllerRef]);
   const idleTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [playing, setPlaying] = React.useState(false);

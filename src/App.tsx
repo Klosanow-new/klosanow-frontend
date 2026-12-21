@@ -67,10 +67,12 @@ import { NOTIFICATIONS_QUERY_KEY } from "./hooks/useLiveNotifications";
 import {
   notificationAction,
   notificationLink,
+  courseNoticeTitle,
   senderName,
 } from "./utils/notificationText";
 import { getOpenChatId } from "./utils/openChat";
 import { getSingleUser } from "./api-endpoints/user/user.api";
+import { TutorOnlyRoute } from "./utils/accountType";
 import { updateUserData } from "./redux/reducers/userReducer";
 import { markChatUnread } from "./utils/unreadChats";
 import { parseReplyMessage } from "./pages/StudyChat/reply";
@@ -314,6 +316,7 @@ function App() {
     if (!isConnected) return;
     const off = onNotificationNudge(async (payload) => {
       queryClient.invalidateQueries(["courses"]);
+      queryClient.invalidateQueries(["qa"]);
       let fresh: NotificationsResponse | undefined;
       try {
         fresh = await queryClient.fetchQuery({
@@ -340,8 +343,8 @@ function App() {
       if (
         document.hidden &&
         (await showBackgroundNotification(
-          n.chatTitle ? `New lesson · ${n.chatTitle}` : "New lesson",
-          `${name} posted “${n.preview ?? ""}”`,
+          courseNoticeTitle(n),
+          n.kind === "course_lesson" ? `${name} posted “${n.preview ?? ""}”` : `${name}: ${n.preview ?? ""}`,
           n.chatId,
           url,
         ))
@@ -379,7 +382,7 @@ function App() {
             <Avatar size="sm" name={name} src={n.sender?.photoURL} bg="brand.500" color="white" />
             <Box minW="0" flex="1">
               <Text fontSize="xs" color="brand.600" fontWeight={700} noOfLines={1}>
-                New lesson{n.chatTitle ? ` · ${n.chatTitle}` : ""}
+                {courseNoticeTitle(n)}
               </Text>
               <Text fontSize="sm" color="ink.900" fontWeight={600} noOfLines={2}>
                 {n.preview}
@@ -478,11 +481,17 @@ function App() {
             <Route element={<DashboardLayout />}>
               {/* dashboard routes */}
               <Route path={dashboardPageSlug} index element={<Dashboard />} />
-              <Route
-                path={`${createLessonPagePath}/*`}
-                index
-                element={<CreateLesson />}
-              />
+              <Route element={<TutorOnlyRoute />}>
+                <Route
+                  path={`${createLessonPagePath}/*`}
+                  index
+                  element={<CreateLesson />}
+                />
+                <Route path="/courses/new" element={<CourseFormPage />} />
+                <Route path="/free" element={<FreeStorageView />} />
+                <Route path="/basic" element={<BasicStorageView />} />
+                <Route path="/premium" element={<PremiumStorageView />} />
+              </Route>
 
               <Route
                 path={`${studyChatPagePath}/*`}
@@ -496,7 +505,6 @@ function App() {
               />
 
               <Route path="/courses" element={<CoursesHome />} />
-              <Route path="/courses/new" element={<CourseFormPage />} />
               <Route path="/courses/:id" element={<CourseDetailPage />} />
               <Route path="/courses/:id/edit" element={<CourseFormPage />} />
               <Route path="/courses/:id/lessons/:lessonId/quiz" element={<QuizBuilderPage />} />
@@ -517,10 +525,6 @@ function App() {
               />
               <Route path="/help" element={<Help />} />
 
-              {/* Storage view Route */}
-              <Route path="/free" element={<FreeStorageView />} />
-              <Route path="/basic" element={<BasicStorageView />} />
-              <Route path="/premium" element={<PremiumStorageView />} />
               <Route path="/info" element={<AccountInfo />} />
 
               <Route path="/help/mail" element={<MailUs />} />

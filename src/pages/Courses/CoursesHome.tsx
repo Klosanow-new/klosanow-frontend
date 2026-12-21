@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { useIsStudent } from "src/utils/accountType";
 import { useQuery } from "@tanstack/react-query";
 import {
   Box,
@@ -57,14 +58,16 @@ const EmptyCourses = ({ tab }: { tab: Tab }) => (
 
 const CoursesHome = () => {
   const [params, setParams] = useSearchParams();
-  const teaching = useQuery({ queryKey: COURSES_KEY, queryFn: getMyCourses });
+  const isStudent = useIsStudent();
+  const teaching = useQuery({ queryKey: COURSES_KEY, queryFn: getMyCourses, enabled: !isStudent });
   const enrolled = useQuery({ queryKey: ENROLLED_KEY, queryFn: getEnrolledCourses });
 
   // Default to the list that has something in it.
   const requested = params.get("tab") as Tab | null;
-  const tab: Tab =
-    requested ??
-    (!teaching.data?.length && enrolled.data?.length ? "enrolled" : "teaching");
+  const tab: Tab = isStudent
+    ? "enrolled"
+    : requested ??
+      (!teaching.data?.length && enrolled.data?.length ? "enrolled" : "teaching");
   const active = tab === "teaching" ? teaching : enrolled;
 
   return (
@@ -78,12 +81,15 @@ const CoursesHome = () => {
       >
         <Box>
           <Heading as="h1" fontSize={{ base: "2xl", md: "3xl" }}>
-            Courses
+            {isStudent ? "My courses" : "Courses"}
           </Heading>
           <Text color="ink.500" fontSize="sm" mt="1">
-            Organise lessons into courses and share them with your students.
+            {isStudent
+              ? "The courses you've joined. Open one to watch its lessons and take its quizzes."
+              : "Organise lessons into courses and share them with your students."}
           </Text>
         </Box>
+        {!isStudent && (
         <Flex gap="3" align="center" w={{ base: "full", md: "auto" }} justify="space-between">
           <Flex role="tablist" bg="ink.100" p="1" borderRadius="full" gap="1">
             {(
@@ -120,6 +126,7 @@ const CoursesHome = () => {
             New course
           </Button>
         </Flex>
+        )}
       </Flex>
 
       {active.isLoading ? (

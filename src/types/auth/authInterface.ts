@@ -5,6 +5,8 @@ export interface UserDataI {
   username: string;
   phoneNumber: string;
   role: string;
+  /** Missing on accounts made before account types existed (they are tutors). */
+  accountType?: "tutor" | "student";
   savedLessons: any[];
   createdLessons: any[];
   profilePhoto: string;
@@ -31,6 +33,7 @@ export interface SignUpValues {
   confirmPassword: string;
   email: string;
   phoneNumber: string;
+  accountType?: "tutor" | "student";
 }
 export interface SignInValues {
   email: string;

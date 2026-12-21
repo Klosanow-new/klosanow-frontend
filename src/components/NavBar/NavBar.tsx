@@ -32,9 +32,11 @@ import {
   studyChatPageSlug,
 } from "../../data/pageUrl";
 import { signOut } from "src/utils/session";
+import { useIsStudent } from "src/utils/accountType";
 import logo from "../../assets/SplashScreenImg/SplashLogo.png";
 
 const NavBar = ({ notificationCtrl, notificationLength }: navBarProps) => {
+  const isStudent = useIsStudent();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = useStoreSelector((state) => state.user?.data);
@@ -78,9 +80,7 @@ const NavBar = ({ notificationCtrl, notificationLength }: navBarProps) => {
         maxW="520px"
         display={{ base: "none", md: "flex" }}
       >
-        <Box flex="1">
-          <Search />
-        </Box>
+        <Box flex="1">{!isStudent && <Search />}</Box>
         {isStudyChatPage && (
           <Button
             variant="soft"
