@@ -9,6 +9,15 @@ const CHARS_PER_EXTRA_CREDIT = 30000;
 export const creditCost = (slides: number, characters: number) =>
   slides + Math.ceil(Math.max(0, characters - CHARS_PER_EXTRA_CREDIT) / CHARS_PER_EXTRA_CREDIT);
 
+export const AI_CREDITS_KEY = ["ai-credits"];
+
+export interface CreditPack {
+  id: string;
+  name: string;
+  credits: number;
+  naira: number;
+}
+
 export interface CreditEntry {
   _id: string;
   type: "grant" | "charge" | "refund" | "purchase" | "adjust";
@@ -57,7 +66,18 @@ const toForm = (r: AiSlidesRequest) => {
 
 export const getAiCredits = async () => {
   const { data } = await Axios.get("ai/credits", { headers: auth() });
-  return data.data as { balance: number; history: CreditEntry[]; available: boolean };
+  return data.data as { balance: number; history: CreditEntry[]; available: boolean; packs: CreditPack[]; canBuy: boolean };
+};
+
+/** Returns the Paystack page to send the tutor to. */
+export const startCreditCheckout = async (pack: string) => {
+  const { data } = await Axios.post("ai/credits/checkout", { pack }, { headers: auth() });
+  return data.data as { reference: string; url: string };
+};
+
+export const checkCreditPurchase = async (reference: string) => {
+  const { data } = await Axios.get(`ai/credits/purchases/${encodeURIComponent(reference)}`, { headers: auth() });
+  return data.data as { status: "paid" | "pending" | "failed"; credits: number; balance: number };
 };
 
 /** Reads a file on the server and returns its length, so the cost can be shown first. */

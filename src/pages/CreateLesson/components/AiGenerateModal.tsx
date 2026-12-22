@@ -37,6 +37,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HiCheck, HiOutlineCloudArrowUp, HiOutlineDocumentText, HiOutlineSparkles, HiXMark } from "react-icons/hi2";
 import {
   AI_ACCEPTED_FILES,
+  AI_CREDITS_KEY,
   AI_MAX_FILE_MB,
   creditCost,
   generateAiSlides,
@@ -48,8 +49,6 @@ import { CreateLessonFormContext } from "../context/CreateLessonFormContext";
 import CanvasSlideView from "../deck/render/CanvasSlideView";
 import { THEMES, buildSlide } from "../deck/templates";
 import { aiToCanvas } from "../deck/aiDeck";
-
-export const AI_CREDITS_KEY = ["ai-credits"];
 
 const AUDIENCES = [
   "Primary school pupils",
@@ -99,7 +98,7 @@ const AiGenerateModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
   const toast = useToast();
   const queryClient = useQueryClient();
   const { form_info, updateCreateLessonFormValues } = React.useContext(CreateLessonFormContext);
-  const credits = useQuery({ queryKey: AI_CREDITS_KEY, queryFn: getAiCredits, enabled: isOpen, staleTime: 30_000 });
+  const credits = useQuery({ queryKey: AI_CREDITS_KEY, queryFn: getAiCredits, enabled: isOpen, refetchOnWindowFocus: true });
 
   const [source, setSource] = React.useState<Source>("topic");
   const [topic, setTopic] = React.useState(form_info.title || "");
@@ -419,8 +418,13 @@ const AiGenerateModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
                 <AlertIcon />
                 <AlertDescription>
                   {error ??
-                    `This needs ${cost} credits and you have ${balance}. Try fewer slides. Buying more credits is coming soon.`}
+                    `This needs ${cost} credits and you have ${balance}. Try fewer slides or buy more credits.`}
                 </AlertDescription>
+                {short && (
+                  <Button as="a" href="/credits" target="_blank" rel="noopener" size="sm" colorScheme="brand" ml="auto" flexShrink={0}>
+                    Buy credits
+                  </Button>
+                )}
               </Alert>
             )}
             {credits.data && !credits.data.available && (

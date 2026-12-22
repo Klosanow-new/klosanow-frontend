@@ -52,7 +52,7 @@ export const primaryNavLinks: AppNavLink[] = [
     label: "Settings",
     href: "/settings",
     icon: HiOutlineCog6Tooth,
-    matches: ["/info", "/free", "/basic", "/premium"],
+    matches: ["/info", "/free", "/basic", "/premium", "/credits"],
   },
 ];
 
@@ -64,7 +64,7 @@ export const mobileNavLinks: AppNavLink[] = [
     label: "Profile",
     href: "/settings",
     icon: HiOutlineUserCircle,
-    matches: ["/info", "/free", "/basic", "/premium", "/help"],
+    matches: ["/info", "/free", "/basic", "/premium", "/credits", "/help"],
   },
 ];
 

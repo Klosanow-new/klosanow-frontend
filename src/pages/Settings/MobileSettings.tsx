@@ -95,6 +95,11 @@ const MobileSettings = () => {
               isDisabled
             />
             <SettingsItem
+              imageSrc={wallet}
+              text="AI credits"
+              link="/credits"
+            />
+            <SettingsItem
               imageSrc={cloud}
               text="Storage"
               link="/free"

@@ -40,6 +40,7 @@ import { useEffect, useCallback, lazy } from "react";
 import { STUDY_CHAT_ENABLED } from "./data/features";
 import { coursesPagePath } from "./data/pageUrl";
 
+const Credits = lazy(() => import("./pages/Credits/Credits"));
 const CoursesHome = lazy(() => import("./pages/Courses/CoursesHome"));
 const CourseFormPage = lazy(() => import("./pages/Courses/CourseFormPage"));
 const CourseDetailPage = lazy(() => import("./pages/Courses/CourseDetailPage"));
@@ -488,6 +489,7 @@ function App() {
                   element={<CreateLesson />}
                 />
                 <Route path="/courses/new" element={<CourseFormPage />} />
+                <Route path="/credits" element={<Credits />} />
                 <Route path="/free" element={<FreeStorageView />} />
                 <Route path="/basic" element={<BasicStorageView />} />
                 <Route path="/premium" element={<PremiumStorageView />} />

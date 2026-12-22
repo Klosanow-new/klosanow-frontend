@@ -16,6 +16,7 @@ import AccountInfo from "../AccountInfo/AccountInfo";
 import ChangePassword from "./components/ChangePassword";
 import LegalLinks from "./components/LegalLinks";
 import { HelpOptions } from "../Help/Help";
+import { Link } from "react-router-dom";
 import AccountTypeCard from "./components/AccountTypeCard";
 import { useIsStudent } from "src/utils/accountType";
 
@@ -118,6 +119,9 @@ const DesktopSettings = () => {
             <Tab _selected={selectedStyle} style={tabStyle} display={isStudent ? "none" : undefined}>
               Subscriptions{" "}
             </Tab>
+            <Box as={Link} to="/credits" style={tabStyle} display={isStudent ? "none" : "flex"} alignItems="center" flexShrink={0}>
+              AI credits
+            </Box>
             <Tab _selected={selectedStyle} style={tabStyle}>
               Change Password{" "}
             </Tab>
