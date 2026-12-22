@@ -23,6 +23,7 @@ import { CreateLessonFormContext } from "../context/CreateLessonFormContext";
 import CanvasSlideView from "../deck/render/CanvasSlideView";
 import LayoutPicker from "../deck/editor/LayoutPicker";
 import { THEMES, Theme, buildSlide, starterDeck } from "../deck/templates";
+import AiGenerateModal from "./AiGenerateModal";
 
 const ThemeCard = ({ theme, onUse, onPreview }: { theme: Theme; onUse: () => void; onPreview: () => void }) => {
   const cover = React.useMemo(() => buildSlide(theme.id, "title"), [theme.id]);
@@ -64,6 +65,7 @@ const ThemeCard = ({ theme, onUse, onPreview }: { theme: Theme; onUse: () => voi
 const LessonTemplate: React.FC = () => {
   const { updateCreateLessonFormValues } = React.useContext(CreateLessonFormContext);
   const [preview, setPreview] = React.useState<Theme | null>(null);
+  const [aiOpen, setAiOpen] = React.useState(false);
   const galleryRef = React.useRef<HTMLDivElement>(null);
 
   const start = (themeId: string) =>
@@ -77,12 +79,14 @@ const LessonTemplate: React.FC = () => {
   const options = [
     {
       icon: HiPlus,
+      soon: false,
       title: "Blank canvas",
       text: "Start with an empty slide and design it your way.",
       onClick: () => start("blank"),
     },
     {
       icon: HiOutlineSquare2Stack,
+      soon: false,
       title: "Start from a design",
       text: "Pick one of our professional templates below.",
       onClick: () => galleryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -90,8 +94,9 @@ const LessonTemplate: React.FC = () => {
     {
       icon: HiOutlineSparkles,
       title: "Generate with AI",
-      text: "Turn a PDF, Word document or notes into slides.",
-      soon: true,
+      text: "Turn a topic, your notes, a PDF or a Word document into slides.",
+      onClick: () => setAiOpen(true),
+      soon: false,
     },
   ];
 
@@ -161,6 +166,8 @@ const LessonTemplate: React.FC = () => {
           ))}
         </SimpleGrid>
       </Box>
+
+      <AiGenerateModal isOpen={aiOpen} onClose={() => setAiOpen(false)} />
 
       <Modal isOpen={!!preview} onClose={() => setPreview(null)} size="5xl" scrollBehavior="inside" isCentered>
         <ModalOverlay />

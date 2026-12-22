@@ -166,149 +166,188 @@ const contentTitle = (t: Theme, title: string) => [
   shape({ x: M, y: 182, w: 84, h: 8, shape: "rounded", radius: 4, fill: solid(t.accent) }),
 ];
 
-type Build = (t: Theme) => SlideElement[];
+/** Words for a layout, from the AI. Anything left out keeps the template's sample text. */
+export interface LayoutContent {
+  title?: string;
+  subtitle?: string;
+  bullets?: string[];
+  points?: { heading: string; text: string }[];
+  columns?: { heading: string; bullets: string[] }[];
+  stats?: { value: string; label: string; text?: string }[];
+  quote?: { text: string; attribution?: string };
+  table?: string[][];
+  /** Section number, shown large on section slides. */
+  number?: number;
+}
+
+type Build = (t: Theme, c?: LayoutContent) => SlideElement[];
+
+const esc = (s: string) => escapeHtml(s);
+/** Smaller text when there is more of it. */
+const fit = (base: number, count: number, roomFor: number) => (count > roomFor ? Math.round(base * Math.max(0.78, roomFor / count)) : base);
 
 const LAYOUT_BUILDERS: Record<LayoutId, { hero?: boolean; build: Build }> = {
   title: {
     hero: true,
-    build: (t) => [
+    build: (t, c) => [
       text(t, { x: M, y: 250, w: 900, h: 40 }, "LESSON", { fontSize: 24, color: t.hero.accent, weight: 700, letterSpacing: 6 }),
-      heading(t, { x: M, y: 300, w: 1150, h: 230 }, "Your lesson title", 104, t.hero.text, {}, { placeholder: "title" }),
-      text(t, { x: M, y: 560, w: 1000, h: 50 }, "What students will learn in this lesson", { fontSize: 34, color: t.hero.muted, lineHeight: 1.35 }, { placeholder: "subtitle" }),
+      heading(t, { x: M, y: 300, w: 1150, h: 230 }, esc(c?.title ?? "Your lesson title"), c?.title && c.title.length > 36 ? 84 : 104, t.hero.text, {}, { placeholder: "title" }),
+      text(t, { x: M, y: 560, w: 1000, h: 50 }, esc(c?.subtitle ?? "What students will learn in this lesson"), { fontSize: 34, color: t.hero.muted, lineHeight: 1.35 }, { placeholder: "subtitle" }),
       text(t, { x: M, y: 740, w: 900, h: 40 }, "Presented by Your name", { fontSize: 24, color: t.hero.muted, weight: 600 }, { placeholder: "author" }),
     ],
   },
   section: {
     hero: true,
-    build: (t) => [
-      text(t, { x: M, y: 250, w: 400, h: 150 }, "01", { font: "heading", fontSize: 140, color: t.hero.accent, weight: 800, lineHeight: 1 }),
-      heading(t, { x: M, y: 430, w: 1200, h: 130 }, "Section title", 88, t.hero.text),
-      text(t, { x: M, y: 590, w: 1000, h: 50 }, "A short line about what this part covers", { fontSize: 32, color: t.hero.muted }),
+    build: (t, c) => [
+      text(t, { x: M, y: 250, w: 400, h: 150 }, String(c?.number ?? 1).padStart(2, "0"), { font: "heading", fontSize: 140, color: t.hero.accent, weight: 800, lineHeight: 1 }),
+      heading(t, { x: M, y: 430, w: 1200, h: 130 }, esc(c?.title ?? "Section title"), 88, t.hero.text),
+      ...(c && !c.subtitle ? [] : [text(t, { x: M, y: 590, w: 1000, h: 50 }, esc(c?.subtitle ?? "A short line about what this part covers"), { fontSize: 32, color: t.hero.muted })]),
     ],
   },
-  titleOnly: { build: (t) => contentTitle(t, "Slide title") },
+  titleOnly: { build: (t, c) => contentTitle(t, c?.title ?? "Slide title") },
   bullets: {
-    build: (t) => [
-      ...contentTitle(t, "Key ideas"),
-      text(t, { x: M, y: 240, w: 1600 - M * 2, h: 560 }, bullets(["Start with the main idea students need to remember", "Add a supporting point with a simple example", "Explain why it matters in real life", "Finish with a question students can think about"]), { fontSize: 36, lineHeight: 1.45, list: "bullet", listColor: t.accent }),
-    ],
+    build: (t, c) => {
+      const items = c?.bullets?.length ? c.bullets : ["Start with the main idea students need to remember", "Add a supporting point with a simple example", "Explain why it matters in real life", "Finish with a question students can think about"];
+      return [
+        ...contentTitle(t, c?.title ?? "Key ideas"),
+        text(t, { x: M, y: 240, w: 1600 - M * 2, h: 560 }, bullets(items), { fontSize: fit(36, items.length, 5), lineHeight: 1.45, list: "bullet", listColor: t.accent }),
+      ];
+    },
   },
   twoColumn: {
-    build: (t) => [
-      ...contentTitle(t, "Two sides of the topic"),
-      text(t, { x: M, y: 250, w: 640, h: 50 }, "First column", { font: "heading", fontSize: 38, color: t.accent, weight: 700 }),
-      text(t, { x: M, y: 320, w: 640, h: 420 }, bullets(["A clear point", "Another point", "A short example"]), { fontSize: 32, list: "bullet", listColor: t.accent }),
-      text(t, { x: 850, y: 250, w: 640, h: 50 }, "Second column", { font: "heading", fontSize: 38, color: t.accent, weight: 700 }),
-      text(t, { x: 850, y: 320, w: 640, h: 420 }, bullets(["A clear point", "Another point", "A short example"]), { fontSize: 32, list: "bullet", listColor: t.accent }),
-    ],
+    build: (t, c) => {
+      const cols = c?.columns?.length === 2 ? c.columns : [{ heading: "First column", bullets: ["A clear point", "Another point", "A short example"] }, { heading: "Second column", bullets: ["A clear point", "Another point", "A short example"] }];
+      return [
+        ...contentTitle(t, c?.title ?? "Two sides of the topic"),
+        ...cols.flatMap((col, i) => {
+          const x = i === 0 ? M : 850;
+          return [
+            text(t, { x, y: 250, w: 640, h: 50 }, esc(col.heading), { font: "heading", fontSize: 38, color: t.accent, weight: 700 }),
+            text(t, { x, y: 320, w: 640, h: 420 }, bullets(col.bullets), { fontSize: fit(32, col.bullets.length, 4), list: "bullet", listColor: t.accent }),
+          ];
+        }),
+      ];
+    },
   },
   imageText: {
-    build: (t) => [
+    build: (t, c) => [
       image(0, 0, 720, 900, 0),
-      heading(t, { x: 810, y: 170, w: 680, h: 150 }, "Explain the picture", 58, t.text),
+      heading(t, { x: 810, y: 170, w: 680, h: 150 }, esc(c?.title ?? "Explain the picture"), 58, t.text),
       shape({ x: 810, y: 340, w: 84, h: 8, shape: "rounded", radius: 4, fill: solid(t.accent) }),
-      text(t, { x: 810, y: 390, w: 680, h: 360 }, linesToHtml(["Describe what students are looking at and why it matters.", "", "Point out one detail you want them to notice."]), { fontSize: 32, color: t.muted, lineHeight: 1.5 }),
+      text(t, { x: 810, y: 390, w: 680, h: 360 }, linesToHtml(c?.bullets ?? ["Describe what students are looking at and why it matters.", "", "Point out one detail you want them to notice."]), { fontSize: 32, color: t.muted, lineHeight: 1.5 }),
     ],
   },
   textImage: {
-    build: (t) => [
-      heading(t, { x: M, y: 170, w: 680, h: 150 }, "Show and tell", 58, t.text),
+    build: (t, c) => [
+      heading(t, { x: M, y: 170, w: 680, h: 150 }, esc(c?.title ?? "Show and tell"), 58, t.text),
       shape({ x: M, y: 340, w: 84, h: 8, shape: "rounded", radius: 4, fill: solid(t.accent) }),
-      text(t, { x: M, y: 390, w: 680, h: 360 }, bullets(["What it is", "How it works", "Where you see it"]), { fontSize: 34, list: "check", listColor: t.accent }),
+      text(t, { x: M, y: 390, w: 680, h: 360 }, bullets(c?.bullets ?? ["What it is", "How it works", "Where you see it"]), { fontSize: 34, list: "check", listColor: t.accent }),
       image(880, 110, 610, 680, t.radius),
     ],
   },
   threePoints: {
-    build: (t) => {
+    build: (t, c) => {
       const w = 430;
       const gap = 55;
+      const pts = c?.points?.length === 3 ? c.points : [0, 1, 2].map((i) => ({ heading: ["First point", "Second point", "Third point"][i], text: "A sentence or two that explains this point simply." }));
       return [
-        ...contentTitle(t, "Three things to remember"),
-        ...[0, 1, 2].flatMap((i) => {
+        ...contentTitle(t, c?.title ?? "Three things to remember"),
+        ...pts.flatMap((p, i) => {
           const x = M + i * (w + gap);
           return [
             card(t, x, 260, w, 520),
             shape({ x: x + 40, y: 300, w: 84, h: 84, shape: "ellipse", fill: solid(t.accent), html: `<div>${i + 1}</div>`, style: style(t, { font: "heading", fontSize: 40, color: t.onAccent, align: "center", valign: "middle", weight: 800, lineHeight: 1 }) }),
-            text(t, { x: x + 40, y: 420, w: w - 80, h: 60 }, ["First point", "Second point", "Third point"][i], { font: "heading", fontSize: 36, weight: 700 }),
-            text(t, { x: x + 40, y: 490, w: w - 80, h: 240 }, "A sentence or two that explains this point simply.", { fontSize: 27, color: t.muted, lineHeight: 1.5 }),
+            text(t, { x: x + 40, y: 420, w: w - 80, h: 60 }, esc(p.heading), { font: "heading", fontSize: 36, weight: 700, lineHeight: 1.15 }),
+            text(t, { x: x + 40, y: 500, w: w - 80, h: 240 }, esc(p.text), { fontSize: 27, color: t.muted, lineHeight: 1.5 }),
           ];
         }),
       ];
     },
   },
   steps: {
-    build: (t) => {
-      const n = 4;
-      const w = 300;
-      const gap = (1600 - M * 2 - w * n) / (n - 1);
+    build: (t, c) => {
+      const items = c?.points?.length ? c.points.slice(0, 5) : Array.from({ length: 4 }).map((_, i) => ({ heading: `Step ${i + 1}`, text: "Describe what happens at this stage." }));
+      const n = items.length;
+      const w = n >= 5 ? 250 : 300;
+      const gap = n > 1 ? (1600 - M * 2 - w * n) / (n - 1) : 0;
       return [
-        ...contentTitle(t, "How it works"),
-        line(M + 50, 360, 1600 - M - w + 50, 360, t.accent, 4, { dash: "dashed", opacity: 0.6 }),
-        ...Array.from({ length: n }).flatMap((_, i) => {
+        ...contentTitle(t, c?.title ?? "How it works"),
+        ...(n > 1 ? [line(M + 50, 360, M + (n - 1) * (w + gap) + 50, 360, t.accent, 4, { dash: "dashed", opacity: 0.6 })] : []),
+        ...items.flatMap((p, i) => {
           const x = M + i * (w + gap);
           return [
             shape({ x, y: 310, w: 100, h: 100, shape: "ellipse", fill: solid(t.accent), html: `<div>${i + 1}</div>`, style: style(t, { font: "heading", fontSize: 44, color: t.onAccent, align: "center", valign: "middle", weight: 800, lineHeight: 1 }) }),
-            text(t, { x, y: 450, w, h: 60 }, `Step ${i + 1}`, { font: "heading", fontSize: 34, weight: 700 }),
-            text(t, { x, y: 515, w, h: 220 }, "Describe what happens at this stage.", { fontSize: 26, color: t.muted, lineHeight: 1.5 }),
+            text(t, { x, y: 450, w, h: 60 }, esc(p.heading), { font: "heading", fontSize: n >= 5 ? 30 : 34, weight: 700, lineHeight: 1.15 }),
+            text(t, { x, y: 530, w, h: 220 }, esc(p.text), { fontSize: n >= 5 ? 24 : 26, color: t.muted, lineHeight: 1.5 }),
           ];
         }),
       ];
     },
   },
   comparison: {
-    build: (t) => [
-      ...contentTitle(t, "Compare and contrast"),
-      card(t, M, 250, 660, 540),
-      text(t, { x: M + 50, y: 290, w: 560, h: 60 }, "Option A", { font: "heading", fontSize: 40, color: t.accent, weight: 700 }),
-      text(t, { x: M + 50, y: 370, w: 560, h: 380 }, bullets(["Strength or feature", "Another feature", "Where it works best"]), { fontSize: 30, list: "check", listColor: t.accent }),
-      card(t, 830, 250, 660, 540),
-      text(t, { x: 880, y: 290, w: 560, h: 60 }, "Option B", { font: "heading", fontSize: 40, color: t.accent2, weight: 700 }),
-      text(t, { x: 880, y: 370, w: 560, h: 380 }, bullets(["Strength or feature", "Another feature", "Where it works best"]), { fontSize: 30, list: "check", listColor: t.accent2 }),
-    ],
+    build: (t, c) => {
+      const cols = c?.columns?.length === 2 ? c.columns : [{ heading: "Option A", bullets: ["Strength or feature", "Another feature", "Where it works best"] }, { heading: "Option B", bullets: ["Strength or feature", "Another feature", "Where it works best"] }];
+      return [
+        ...contentTitle(t, c?.title ?? "Compare and contrast"),
+        ...cols.flatMap((col, i) => {
+          const x = i === 0 ? M : 830;
+          const color = i === 0 ? t.accent : t.accent2;
+          return [
+            card(t, x, 250, 660, 540),
+            text(t, { x: x + 50, y: 290, w: 560, h: 60 }, esc(col.heading), { font: "heading", fontSize: 40, color, weight: 700 }),
+            text(t, { x: x + 50, y: 370, w: 560, h: 380 }, bullets(col.bullets), { fontSize: fit(30, col.bullets.length, 4), list: "check", listColor: color }),
+          ];
+        }),
+      ];
+    },
   },
   stats: {
-    build: (t) => {
-      const w = 430;
+    build: (t, c) => {
+      const items = c?.stats?.length ? c.stats.slice(0, 3) : [0, 1, 2].map((i) => ({ value: ["75%", "3x", "12"][i], label: "What this number means", text: "Add the source or a short explanation." }));
+      const n = items.length;
       const gap = 55;
+      const w = (1600 - M * 2 - gap * (n - 1)) / n;
       return [
-        ...contentTitle(t, "By the numbers"),
-        ...[0, 1, 2].flatMap((i) => {
+        ...contentTitle(t, c?.title ?? "By the numbers"),
+        ...items.flatMap((s, i) => {
           const x = M + i * (w + gap);
           return [
-            text(t, { x, y: 300, w, h: 150 }, ["75%", "3x", "12"][i], { font: "heading", fontSize: 130, color: i === 1 ? t.accent2 : t.accent, weight: 800, lineHeight: 1 }),
-            text(t, { x, y: 470, w, h: 50 }, ["What this number means", "What this number means", "What this number means"][i], { font: "heading", fontSize: 32, weight: 700 }),
-            text(t, { x, y: 530, w, h: 200 }, "Add the source or a short explanation.", { fontSize: 26, color: t.muted, lineHeight: 1.5 }),
+            text(t, { x, y: 300, w, h: 150 }, esc(s.value), { font: "heading", fontSize: 130, color: i === 1 ? t.accent2 : t.accent, weight: 800, lineHeight: 1 }),
+            text(t, { x, y: 470, w, h: 50 }, esc(s.label), { font: "heading", fontSize: 32, weight: 700 }),
+            ...(s.text ? [text(t, { x, y: 530, w, h: 200 }, esc(s.text), { fontSize: 26, color: t.muted, lineHeight: 1.5 })] : []),
           ];
         }),
       ];
     },
   },
   quote: {
-    build: (t) => [
+    build: (t, c) => [
       text(t, { x: M, y: 120, w: 300, h: 220 }, "“", { font: "heading", fontSize: 300, color: t.accent, weight: 700, lineHeight: 1 }),
-      text(t, { x: 220, y: 300, w: 1160, h: 280 }, "Put a memorable quote or key sentence here, something students will remember.", { font: "heading", fontSize: 54, italic: true, lineHeight: 1.3, weight: 500 }),
-      text(t, { x: 220, y: 640, w: 1000, h: 50 }, "— Name of the person", { fontSize: 30, color: t.muted, weight: 600 }),
+      text(t, { x: 220, y: 300, w: 1160, h: 280 }, esc(c?.quote?.text ?? "Put a memorable quote or key sentence here, something students will remember."), { font: "heading", fontSize: c?.quote && c.quote.text.length > 120 ? 44 : 54, italic: true, lineHeight: 1.3, weight: 500 }),
+      ...(c && !c.quote?.attribution ? [] : [text(t, { x: 220, y: 640, w: 1000, h: 50 }, esc(`— ${c?.quote?.attribution ?? "Name of the person"}`), { fontSize: 30, color: t.muted, weight: 600 })]),
     ],
   },
   table: {
-    build: (t) => {
+    build: (t, c) => {
+      const cells = c?.table && c.table.length >= 2 ? normaliseRows(c.table) : [
+        ["Term", "Meaning", "Example"],
+        ["First term", "What it means", "A simple example"],
+        ["Second term", "What it means", "A simple example"],
+        ["Third term", "What it means", "A simple example"],
+      ];
+      const cols = cells[0].length;
       const table: TableElement = {
         id: newId(),
         type: "table",
         x: M,
         y: 260,
         w: 1600 - M * 2,
-        h: 440,
+        h: Math.min(560, 110 * cells.length),
         rotation: 0,
         opacity: 1,
-        cells: [
-          ["Term", "Meaning", "Example"],
-          ["First term", "What it means", "A simple example"],
-          ["Second term", "What it means", "A simple example"],
-          ["Third term", "What it means", "A simple example"],
-        ],
-        colWidths: [0.28, 0.4, 0.32],
-        style: style(t, { fontSize: 28, lineHeight: 1.35 }),
+        cells,
+        colWidths: c?.table ? Array.from({ length: cols }, () => 1 / cols) : [0.28, 0.4, 0.32],
+        style: style(t, { fontSize: cells.length > 5 ? 24 : 28, lineHeight: 1.35 }),
         headerRow: true,
         headerFill: t.accent,
         headerColor: t.onAccent,
@@ -316,18 +355,24 @@ const LAYOUT_BUILDERS: Record<LayoutId, { hero?: boolean; build: Build }> = {
         bandFill: t.surface,
         cellFill: "transparent",
       };
-      return [...contentTitle(t, "Key terms"), table];
+      return [...contentTitle(t, c?.title ?? "Key terms"), table];
     },
   },
   closing: {
     hero: true,
-    build: (t) => [
-      heading(t, { x: M, y: 280, w: 1300, h: 170 }, "Thank you", 120, t.hero.text),
-      text(t, { x: M, y: 480, w: 1100, h: 60 }, "Questions? Ask them under this lesson.", { fontSize: 38, color: t.hero.muted }),
-      text(t, { x: M, y: 700, w: 900, h: 40 }, "Next lesson: add the topic here", { fontSize: 26, color: t.hero.accent, weight: 700 }),
+    build: (t, c) => [
+      heading(t, { x: M, y: 280, w: 1300, h: 170 }, esc(c?.title ?? "Thank you"), c?.title && c.title.length > 24 ? 92 : 120, t.hero.text),
+      text(t, { x: M, y: 480, w: 1100, h: 60 }, esc(c?.subtitle ?? "Questions? Ask them under this lesson."), { fontSize: 38, color: t.hero.muted }),
+      ...(c ? [] : [text(t, { x: M, y: 700, w: 900, h: 40 }, "Next lesson: add the topic here", { fontSize: 26, color: t.hero.accent, weight: 700 })]),
     ],
   },
   blank: { build: () => [] },
+};
+
+/** Every row the same length as the header. */
+const normaliseRows = (rows: string[][]) => {
+  const cols = Math.max(2, Math.min(4, rows[0].length));
+  return rows.map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? ""));
 };
 
 // ---------- themes ----------
@@ -585,16 +630,16 @@ export const BLANK_THEME: Theme = {
 
 export const getTheme = (id?: string) => THEMES.find((t) => t.id === id) ?? (id === "blank" ? BLANK_THEME : THEMES[0]);
 
-export const buildSlide = (themeId: string, layoutId: LayoutId): CanvasSlide => {
+export const buildSlide = (themeId: string, layoutId: LayoutId, words?: LayoutContent): CanvasSlide => {
   const t = getTheme(themeId);
   const def = LAYOUT_BUILDERS[layoutId];
   const hero = !!def.hero;
-  const content = def.build(t);
+  const content = def.build(t, words);
   const elements = layoutId === "blank" ? [] : [...t.decor(t, hero), ...content];
   return {
     id: newId("slide"),
     layout: "canvas",
-    title: LAYOUTS.find((l) => l.id === layoutId)?.name ?? "Slide",
+    title: words?.title ?? LAYOUTS.find((l) => l.id === layoutId)?.name ?? "Slide",
     themeId: t.id,
     layoutId,
     background: hero ? t.hero.bg : t.bg,
