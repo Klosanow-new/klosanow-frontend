@@ -44,7 +44,7 @@ const CHOICES: { id: AccountType; title: string; text: string; icon: typeof HiOu
   {
     id: "tutor",
     title: "I'm a tutor",
-    text: "Create courses and video lessons, track attendance, set quizzes and answer questions.",
+    text: "Create courses and video lessons, track attendance, set quizzes and answer student questions.",
     icon: HiOutlinePresentationChartBar,
   },
 ];
